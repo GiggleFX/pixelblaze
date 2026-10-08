@@ -1,0 +1,6 @@
+.DS_Store
+
+# Separate repositories that happen to live in this folder.
+# Listed here so `git add -A` can't record them as submodule references.
+badge-printer/
+BlazeDMX/
