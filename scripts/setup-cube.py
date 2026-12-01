@@ -165,7 +165,7 @@ def install_patterns(pb):
     existing = pattern_list(pb)
     for f in CUBE_PATTERNS:
         name = f[:-3]
-        src = open(os.path.join(REPO, f)).read()
+        src = open(os.path.join(REPO, "patterns", f)).read()
         pid = existing.get(name)
 
         def save():
