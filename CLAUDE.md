@@ -177,7 +177,7 @@ costs real frames, which confounds readings.
 Requires the audio expansion board. `light` stays `-1` when absent — use that to
 fall back to a free-running timer so the pattern still animates.
 
-**Copy the beat detector verbatim from `Sound - Fast Pulse 3D.js:55-92`**:
+**Copy the beat detector verbatim from `patterns/Sound - Fast Pulse 3D.js:55-92`**:
 sub-bass bins 0–3 only (kicks trigger it, snares/claps with content higher up do
 not), octave correction (folds a 2x or 0.5x detection back), and outlier
 rejection. Patterns are standalone — there is no import mechanism, so every file
@@ -186,7 +186,7 @@ carries its own copy. That is already the repo's practice.
 **Per-bin AGC is not optional on this device.** Measured `frequencyData` runs
 **0.0003–0.003**, an order of magnitude below the 0.006–0.02 the repo's
 fixed-gain patterns assume, so any constant scale factor is wrong. Use the
-School-A normalisation from `Sound - Cube Frequency Bands 3D.js:165-191`:
+School-A normalisation from `patterns/Sound - Cube Frequency Bands 3D.js:165-191`:
 rolling mean at `dw = delta / 2000`, peak decaying `0.997`/frame, dynamic range
 floored at `max(peak - avg, peak * 0.2, 0.00005)`.
 
@@ -224,7 +224,7 @@ after which one threshold can be retrofitted across all of them.
   beat-gating it fixed it.
 - **Trails: decay the buffer lazily inside `render`**, not in a separate sweep —
   each pixel is touched exactly once a frame and tails become nearly free
-  (idiom from `Bouncing Box Trails 2D.js:479-491`).
+  (idiom from `patterns/Bouncing Box Trails 2D.js:479-491`).
 - Round to the nearest known position rather than binning a continuous
   coordinate: `round(x * 159)`, not `floor(x * 160)` — the latter drops the last
   column into a 161st bin when x reaches exactly 1.0, which it does.
@@ -273,7 +273,7 @@ exported diagnostics with music playing.
 
 ## Repo conventions
 
-- Patterns live flat in the root; maps in `pixelmaps/`.
+- Patterns live in `patterns/`; maps in `pixelmaps/`; helper scripts in `scripts/`.
 - Prefixes: `Motion:` accelerometer, `Sound:` audio-reactive, `Test -`
   diagnostics. Suffix `2D`/`3D` for the geometry assumed.
 - **Sound-reactive conversions are saved alongside their originals, never
