@@ -19,7 +19,7 @@ Usage (from the repo root, with the toolchain venv):
   tools/.venv/bin/python scripts/setup-cube.py <ip> <name> --map pixelmaps/cube.js
   tools/.venv/bin/python scripts/setup-cube.py <ip> <name> --flip
 
-  tools/.venv/bin/python scripts/setup-cube.py <ip> <name> --pixels 1024 --max-brightness 35
+  tools/.venv/bin/python scripts/setup-cube.py <ip> <name> --pixels 1024 --map pixelmaps/cuboid.js --max-brightness 35
 
 IP addresses on this network move around, so the script prints the device's
 current name and settings before changing anything, and refuses to touch a
@@ -40,6 +40,7 @@ import sys
 import time
 
 from pixelblaze import Pixelblaze
+from py_mini_racer import MiniRacer  # ships with pixelblaze-client
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -149,12 +150,26 @@ def set_config(pb, key, value, setter, label):
              f"{pb.getConfigSettings().get(key)!r}, wanted {value!r}")
 
 
-def set_map(pb, map_path, flip):
+def load_map(map_path, flip, pixels):
+    """Read the map, apply --flip, and check it produces one point per pixel.
+
+    Done before touching the device: a map that disagrees with the pixel count
+    (e.g. the 1280-point cube map with --pixels 1024) leaves pixels unmapped or
+    coordinates unused, and the client won't complain.
+    """
     src = open(map_path).read()
     if flip:
         src, n = re.subn(r"var flipVertical\s*=\s*false", "var flipVertical = true", src)
         if n != 1:
             sys.exit(f"--flip: no 'var flipVertical = false' line in {map_path}")
+    points = len(MiniRacer().call(src, pixels))
+    if points != pixels:
+        sys.exit(f"{os.path.relpath(map_path, REPO)} produces {points} points but "
+                 f"--pixels is {pixels}. Pick a map for this device with --map.")
+    return src
+
+
+def set_map(pb, src, map_path, flip):
     retry("set map", lambda: pb.setMapFunction(src))
     if (retry("read map", pb.getMapFunction) or "").strip() != src.strip():
         sys.exit("Map upload did not read back correctly.")
@@ -223,6 +238,7 @@ def main():
         ap.error("--max-brightness must be 0-100")
     if args.pixels <= 0:
         ap.error("--pixels must be positive")
+    map_src = load_map(args.map, args.flip, args.pixels)
 
     pb = connect(args.ip)
     try:
@@ -241,14 +257,15 @@ def main():
         set_config(pb, "pixelCount", args.pixels, pb.setPixelCount, "Pixel count")
         set_config(pb, "maxBrightness", args.max_brightness, pb.setBrightnessLimit,
                    "Max brightness")
-        set_map(pb, args.map, args.flip)
+        set_map(pb, map_src, args.map, args.flip)
         install_patterns(pb)
         delete_tutorials(pb)
 
         pid = pattern_list(pb).get(args.start)
-        if pid:
-            retry("start pattern", lambda: pb.setActivePattern(pid, saveToFlash=True))
-            print(f"Running: {args.start}")
+        if pid is None:
+            sys.exit(f"Pattern to start not found: {args.start!r}")
+        retry("start pattern", lambda: pb.setActivePattern(pid, saveToFlash=True))
+        print(f"Running: {args.start}")
         print("Done.")
     finally:
         pb._close()
