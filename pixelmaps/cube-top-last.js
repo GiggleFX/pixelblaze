@@ -1,6 +1,10 @@
 function (pixelCount) {
   // Set to true to flip the map vertically (up ↔ down).
   var flipVertical = false
+  // Set to true when the sides come out upside down but the top panel is
+  // correct (side panels mounted the other way up). Flips only the four
+  // sides, leaving the top panel at the top. Needed on Lightcube 2.
+  var flipSides = false
 
   width = 16
   function side(targets, offsets) {
@@ -28,6 +32,13 @@ function (pixelCount) {
   map = map.concat(side([0, -1, -2], [width - 1 + gap, 0, 0]))
   map = map.concat(side([-1, 0, -2], [0, -gap, 0]))
   map = map.concat(side([2, 1, 0], [0, 0, width - 1 + gap]))  // top
+
+  if (flipSides) {
+    // Sides are pixels 0 .. 4*256-1 and span z 0 .. width-1.
+    for (var i = 0; i < 4 * width * width; i++) {
+      map[i][2] = width - 1 - map[i][2]
+    }
+  }
 
   if (flipVertical) {
     // z spans 0 .. (width - 1 + gap). Reflect each pixel's z about the midpoint.
