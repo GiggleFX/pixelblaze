@@ -21,6 +21,19 @@
     Wind      sideways drift (middle = still air); also steers the clouds
     Color     hue of the snow, clouds and night sky
     Tint      how strongly that hue shows (0 = pure white snow)
+    Gusts     random gusts of wind (0 = none); more = more often, harder
+
+  Gusts: each gust ramps up over ~0.5s, holds 1-2.5s, and dies away over
+  ~1.2s, in a random direction around the cube. While it blows it sweeps
+  falling flakes sideways and lifts snow off the drifts: each lift takes
+  one flake's worth (DEPOSIT) off a column and launches it as an airborne
+  flake that rises, is carried downwind and falls back, landing through
+  the normal landing rule. Snow is conserved, so the drifts are reshaped,
+  not emptied, and everything is back on the ground a couple of seconds
+  after the gust. Flakes therefore carry a vertical velocity: snowfall
+  starts at terminal speed, blown snow starts rising and falls under
+  gravity. Fast flakes are drawn with a half-step streak so they don't
+  dot at ~17 fps.
 
   Performance (measured on Lightcube 2, firmware 3.48, same-session A/B
   with fps timed inside the pattern -- getFPS() readings were stale):
@@ -41,6 +54,7 @@ ctlDepth = 0.6
 ctlWind  = 0.5
 ctlHue   = 0.58       // icy blue
 ctlTint  = 0.15       // a hint of it: reads as white snow with a cool cast
+ctlGust  = 0.3
 // Clamped because a pattern saved over the API can start its sliders at
 // garbage values (seen: 1.96, 5.6e-45); Tint > 1 would drive rgb negative.
 export function sliderSnowfall(v) { ctlSnow = clamp(v, 0, 1) }
@@ -49,6 +63,7 @@ export function sliderDepth(v)    { ctlDepth = clamp(v, 0, 1) }
 export function sliderWind(v)     { ctlWind = clamp(v, 0, 1) }
 export function sliderColor(v)    { ctlHue = clamp(v, 0, 1) }
 export function sliderTint(v)     { ctlTint = clamp(v, 0, 1) }
+export function sliderGusts(v)    { ctlGust = clamp(v, 0, 1) }
 
 // ---- strip geometry ----
 var COLS = 64          // 4 sides x 16 around the cube
@@ -63,12 +78,15 @@ frames = 0
 mapped = 0
 
 // ---- snow state ----
-var MAXF = 120
+var MAXF = 250         // room for blown snow on top of snowfall
+var BLOWN_RESERVE = 40 // lifting stops this short of MAXF so snowfall goes on
 fx = array(MAXF)       // column, float, wraps 0..64
 fy = array(MAXF)       // height in rows, float; spawns just above row 15
 fv = array(MAXF)       // brightness
 fs = array(MAXF)       // speed multiplier
 fp = array(MAXF)       // sway phase
+fvy = array(MAXF)      // vertical velocity, rows/s, + is up
+fBlown = array(MAXF)   // 1 = snow blown off a drift (airborne)
 nFlakes = 0
 spawnAcc = 0
 
@@ -78,6 +96,17 @@ flakeBuf = array(CELLS)
 export var fill = 0        // average depth / target depth, 0..1
 export var melting = 0
 export var flakeCount = 0
+export var gust = 0        // current gust speed, columns/s, signed
+export var blownCount = 0  // blown snow currently in the air
+
+var GRAVITY = 9            // rows/s^2 pulling blown snow back down
+var GUST_RISE = 0.5        // seconds
+var GUST_FALL = 1.2        // seconds
+gustOn = 0
+gustAge = 0
+gustHold = 0
+gustPeak = 0
+liftAcc = 0
 
 var DEPOSIT = 0.4          // rows of snow one flake adds to its column
 var SLOPE = 1.2            // steepest step between neighbours before it slides
@@ -147,6 +176,22 @@ function spawn() {
   fv[i] = 0.45 + random(0.55)
   fs[i] = 0.7 + random(0.6)
   fp[i] = random(PI2)
+  fvy[i] = -9999           // clamped to terminal speed on the first move
+  fBlown[i] = 0
+  nFlakes++
+}
+
+// Lift one flake's worth of snow off column c and launch it upward.
+function lift(c, env) {
+  var i = nFlakes
+  h[c] -= DEPOSIT
+  fx[i] = c + random(1) - 0.5
+  fy[i] = h[c] + 0.2
+  fv[i] = 0.6 + random(0.4)
+  fs[i] = 0.7 + random(0.6)
+  fp[i] = random(PI2)
+  fvy[i] = 1.5 + random(4) * env
+  fBlown[i] = 1
   nFlakes++
 }
 
@@ -154,6 +199,7 @@ function kill(i) {
   nFlakes--
   fx[i] = fx[nFlakes]; fy[i] = fy[nFlakes]; fv[i] = fv[nFlakes]
   fs[i] = fs[nFlakes]; fp[i] = fp[nFlakes]
+  fvy[i] = fvy[nFlakes]; fBlown[i] = fBlown[nFlakes]
 }
 
 function wrapCol(c) {
@@ -197,22 +243,66 @@ export function beforeRender(delta) {
 
   for (var k = 0; k < CELLS; k++) flakeBuf[k] = 0
 
+  // Gusts: start at random, then rise / hold / die away.
+  var env = 0
+  if (gustOn) {
+    gustAge += dt
+    if (gustAge < GUST_RISE) {
+      env = gustAge / GUST_RISE
+    } else if (gustAge < GUST_RISE + gustHold) {
+      env = 1
+    } else {
+      env = 1 - (gustAge - GUST_RISE - gustHold) / GUST_FALL
+      if (env <= 0) { env = 0; gustOn = 0 }
+    }
+    env = env * env * (3 - 2 * env)     // smooth the corners
+  } else if (ctlGust > 0 && random(1) < (0.04 + 0.26 * ctlGust) * dt) {
+    gustOn = 1
+    gustAge = 0
+    gustHold = 1 + random(1.5)
+    gustPeak = (8 + 14 * ctlGust) * (0.6 + random(0.4))
+    if (random(1) < 0.5) gustPeak = -gustPeak
+  }
+  gust = gustPeak * env
+
+  // Lift snow off the drifts while the gust blows.
+  liftAcc += env * (30 + 60 * ctlGust) * dt
+  while (liftAcc >= 1) {
+    liftAcc -= 1
+    if (nFlakes >= MAXF - BLOWN_RESERVE) { liftAcc = 0; break }
+    var lcol = floor(random(COLS))
+    if (h[lcol] >= DEPOSIT + 0.05) lift(lcol, env)
+  }
+
   // Move flakes, land them on the snow surface.
+  var nBlown = 0
   var i = 0
   while (i < nFlakes) {
     fp[i] += dt * 1.7
-    fy[i] -= fall * fs[i] * dt
-    fx[i] = wrapCol(fx[i] + (wind + 1.2 * sin(fp[i])) * dt)
+    var term = -fall * fs[i]
+    fvy[i] = max(fvy[i] - GRAVITY * dt, term)
+    fy[i] += fvy[i] * dt
+    var vx = wind + gust + 1.2 * sin(fp[i])
+    var stepX = vx * dt
+    fx[i] = wrapCol(fx[i] + stepX)
     var lc = wrapCol(floor(fx[i] + 0.5))
-    if (fy[i] < h[lc] - 0.5) {
+    if (fvy[i] < 0 && fy[i] < h[lc] - 0.5) {
       h[lc] = min(h[lc] + DEPOSIT, ROWS)
       kill(i)
       continue
     }
-    splat(fx[i], fy[i], fv[i])
+    if (fBlown[i]) nBlown++
+    if (abs(stepX) > 0.7) {
+      // Streak: split between here and half a step back.
+      splat(fx[i], fy[i], fv[i] * 0.6)
+      splat(wrapCol(fx[i] - stepX * 0.5), fy[i] - fvy[i] * dt * 0.5, fv[i] * 0.4)
+    } else {
+      splat(fx[i], fy[i], fv[i])
+    }
     i++
   }
   flakeCount = nFlakes
+  blownCount = nBlown
 
   // Let steep steps slump sideways so snow forms drifts, not spikes.
   // Rate-limited by dt so it settles at the same speed at any fps.
@@ -259,7 +349,7 @@ export function beforeRender(delta) {
       lattFrom = lattTo
       lattTo = lattNext
       lattNext = old
-      advanceSample(wind)
+      advanceSample(wind + gust * 0.3)   // gusts nudge the clouds too
       nextIdx = 0
       cloudU = min(cloudU - 1, 1)
     } else {
