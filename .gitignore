@@ -4,3 +4,6 @@
 # Listed here so `git add -A` can't record them as submodule references.
 badge-printer/
 BlazeDMX/
+
+# Claude Code local settings (per machine, not shared).
+.claude/
