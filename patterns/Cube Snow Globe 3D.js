@@ -1,8 +1,10 @@
 /*
   Cube Snow Globe 3D
 
-  The cube is a snow globe with a gold sphere floating in the middle.
-  Snow swirls, sinks, and settles on the floor and on top of the sphere.
+  The cube is a snow globe with an ornament in the middle: a gold sphere
+  floating in the water, or a Christmas tree (a cone standing on the
+  floor, in the dark green of Cube Christmas Tree 3D's background).
+  Snow swirls, sinks, and settles on the floor and on the ornament.
   Once everything has settled it rests for a while, then the globe is
   "shaken": all the snow is thrown back up into a swirling current that
   dies away, and the snow drifts down again.
@@ -72,15 +74,29 @@
   nearly full brightness from the top, which read as wrong: you are
   looking down through a cube of water.)
 
+  The ornament: both shapes are solids of revolution about the vertical
+  centre line, described by their top-surface height (sTop), side
+  silhouette, signed distance and outward normal (for collisions and to
+  turn the water along them), and precomputed shading. The tree is
+  flat green with crisp edges; its surface is steep, so snow on it clings (its slumping ignores the
+  slope) and is shown on the faces of the cone, not just the outline.
+  Floor cells under the tree's base hold no snow; flakes landing there
+  are moved out to the nearest open cell, and the side views treat the
+  tree as hiding the floor snow behind it.
+  Shape tables are built inside beforeRender when the shape changes,
+  never in setup code: on firmware 3.48 calling a function during setup
+  stopped the pattern with a VM error. Changing shape clears the snow on
+  the ornament (and under the tree) and shakes the globe.
+
   All motion uses dt and pow(k, dt), so it plays the same at any frame
-  rate. Per-pixel lookups are built on the first frame; the sphere's
-  shading is precomputed.
+  rate. Per-pixel lookups are built on the first frame.
 
   Sliders:
     Snow    number of flakes (40 to 120)
     Shake   how violently the globe is shaken; moving it shakes it now
     Sink    how fast flakes sink in still water
     Pause   how long it rests, settled, before the next shake (2 to 30 s)
+    Shape   left half: gold sphere; right half: Christmas tree
 */
 
 ctlSnow  = 0.5
@@ -101,17 +117,27 @@ export function sliderShake(v) {
 }
 export function sliderSink(v)  { ctlSink = clamp(v, 0, 1) }
 export function sliderPause(v) { ctlPause = clamp(v, 0, 1) }
+// The handler only picks the shape; beforeRender rebuilds and shakes.
+shpWant = 0
+export function sliderShape(v) { shpWant = clamp(v, 0, 1) < 0.5 ? 0 : 1 }
 
 // ---- world ----
 var N = 16
 var LO = -0.5           // walls and floor
 var HI = 15.5           // walls and ceiling
-var CX = 7.5            // sphere centre
+var CX = 7.5            // ornament's centre line (and the sphere's centre)
 var CY = 7.5
 var CZ = 7.5
 var R = 4.5             // sphere radius
-var CAP_NZ = 0.7        // cap where the surface normal's z exceeds this
-var CAP_MAX = 2.5       // thickest the cap gets before landing flakes slide
+var CAP_NZ = 0.7        // sphere: cap where the surface normal's z exceeds this
+var T_BOT = -0.5        // tree: a cone standing on the floor
+var T_TOP = 15.5        //   apex height: at the ceiling
+var T_RB = 5.5          //   base radius
+var T_H = T_TOP - T_BOT
+var T_L = sqrt(T_H * T_H + T_RB * T_RB)
+// Tree colour: Cube Christmas Tree 3D's background at its Background
+// slider's setting on Lightcube 2 (0.305).
+var TREE_R = 0, TREE_G = 0.05, TREE_B = 0.009
 var EDGE_HOLD = 0.6     // cap edge cells hold this much before spilling
 var DEPOSIT = 3         // snow volume one flake adds when it settles
 var REPOSE = 0.8        // steepest step between floor cells
@@ -150,7 +176,10 @@ pendH = array(N * N)    // snow landed on the floor, not yet shown
 pendCap = array(N * N)  // ... on the cap
 capOK = array(N * N)    // 1 where the cap can hold snow
 capEdge = array(N * N)  // 1 for cap cells next to a non-cap cell
-sTop = array(N * N)     // sphere's top surface height over the cell
+sTop = array(N * N)     // ornament's top surface height over the cell (-99 none)
+floorBlk = array(N * N) // 1 where the tree's base covers the floor
+frontOff = array(N * N) // side view u*16+v: how far in front of the centre
+                        //   line the ornament's upward-facing surface is (-1)
 spillAcc = 0
 spillCell = -1
 
@@ -161,7 +190,14 @@ capLY = array(N)
 silTop = array(N)       // top of the sphere's silhouette per column (-99)
 flakeBuf = array(5 * 256)  // projected flakes per face: f*256 + u*16 + v
 
-// ---- precomputed sphere shading ----
+// ---- current shape ----
+shp = -1                // shape built: 0 sphere, 1 tree, -1 not yet
+CAPZ = CZ               // the cap is the part of the surface above this
+capMax = 2.5            // thickest the cap gets before landing flakes slide
+capRepW = 1             // 1: cap snow slumps downhill; 0: it clings
+capSideAtt = 0.5        // water dimming of the cap's outline on a side
+
+// ---- precomputed ornament shading ----
 sideR = array(256); sideG = array(256); sideB = array(256); sideA = array(256)
 topR = array(256);  topG = array(256);  topB = array(256);  topA = array(256)
 
@@ -202,45 +238,131 @@ function goldShade(a, b, lx, ly, lz) {
   gB = min(1, 0.08 * k + spec * 0.45)
 }
 
-for (var iu = 0; iu < N; iu++) {
-  var du = iu - CY
-  silTop[iu] = abs(du) < R ? CZ + sqrt(R * R - du * du) : -99
-  for (var iv = 0; iv < N; iv++) {
-    var ii = iu * N + iv
-    // Side view: u horizontal, v height.
-    goldShade((iu - CY) / R, (iv - CZ) / R, -0.35, 0.55, 0.76)
-    // Front of the sphere is this far behind a side face.
-    var sa = (iu - CY) / R, sb = (iv - CZ) / R
-    var fz = sqrt(1 - min(1, sa * sa + sb * sb))
-    // pow() directly: calling att() here, during setup, stopped the
-    // pattern with a VM error on firmware 3.48 (fine at render time).
-    var k1 = pow(FAR_ATT, (CX - R * fz - LO) / 16)
-    sideR[ii] = gR * k1; sideG[ii] = gG * k1; sideB[ii] = gB * k1; sideA[ii] = gA
-    // Top view: u = x, v = y.
-    goldShade((iu - CX) / R, (iv - CY) / R, -0.4, -0.3, 0.87)
-    var ta = (iu - CX) / R, tb = (iv - CY) / R
-    var tz = sqrt(1 - min(1, ta * ta + tb * tb))
-    var k2 = pow(FAR_ATT, (HI - (CZ + R * tz)) / 16)
-    topR[ii] = gR * k2; topG[ii] = gG * k2; topB[ii] = gB * k2; topA[ii] = gA
-    var ddx = iu - CX, ddy = iv - CY
-    var rr = ddx * ddx + ddy * ddy
-    sTop[ii] = rr < R * R ? CZ + sqrt(R * R - rr) : -99
-    // Surface normal z = sqrt(1 - rr/R^2) > CAP_NZ  <=>  rr < R^2 (1 - CAP_NZ^2)
-    capOK[ii] = rr < R * R * (1 - CAP_NZ * CAP_NZ) ? 1 : 0
+// Build every per-shape table. Called from beforeRender only.
+function buildShape(which) {
+  shp = which
+  for (var iu = 0; iu < N; iu++) {
+    var du = iu - CY
+    if (shp == 0) silTop[iu] = abs(du) < R ? CZ + sqrt(R * R - du * du) : -99
+    else silTop[iu] = abs(du) < T_RB ? T_TOP - abs(du) * T_H / T_RB : -99
+    for (var iv = 0; iv < N; iv++) {
+      var ii = iu * N + iv
+      var ddx = iu - CX, ddy = iv - CY
+      var rr = ddx * ddx + ddy * ddy
+      var rh = sqrt(rr)
+      if (shp == 0) {
+        // Side view: u horizontal, v height.
+        goldShade((iu - CY) / R, (iv - CZ) / R, -0.35, 0.55, 0.76)
+        var sa = (iu - CY) / R, sb = (iv - CZ) / R
+        var fz = sqrt(1 - min(1, sa * sa + sb * sb))
+        var k1 = pow(FAR_ATT, (CX - R * fz - LO) / 16)
+        sideR[ii] = gR * k1; sideG[ii] = gG * k1; sideB[ii] = gB * k1; sideA[ii] = gA
+        frontOff[ii] = (gA > 0 && iv > CZ) ? R * fz : -1
+        // Top view: u = x, v = y.
+        goldShade((iu - CX) / R, (iv - CY) / R, -0.4, -0.3, 0.87)
+        var ta = (iu - CX) / R, tb = (iv - CY) / R
+        var tz = sqrt(1 - min(1, ta * ta + tb * tb))
+        var k2 = pow(FAR_ATT, (HI - (CZ + R * tz)) / 16)
+        topR[ii] = gR * k2; topG[ii] = gG * k2; topB[ii] = gB * k2; topA[ii] = gA
+        sTop[ii] = rr < R * R ? CZ + sqrt(R * R - rr) : -99
+        // Surface normal z = sqrt(1 - rr/R^2) > CAP_NZ  <=>  rr < R^2 (1 - CAP_NZ^2)
+        capOK[ii] = rr < R * R * (1 - CAP_NZ * CAP_NZ) ? 1 : 0
+        floorBlk[ii] = 0
+      } else {
+        // Side view of the cone: a triangle in flat tree green. (Lit and
+        // water-dimmed like the sphere it looked lopsided and blotchy at
+        // these low levels, and the tip faded out.) Coverage is averaged
+        // over four sub-rows, so the edges stay crisp and the tip shows.
+        var cu = iu - CY
+        var cov = 0
+        for (var sr = 0; sr < 4; sr++) {
+          var radS = (T_TOP - (iv - 0.375 + sr * 0.25)) * T_RB / T_H
+          cov += clamp(radS - abs(cu) + 0.5, 0, 1) * 0.25
+        }
+        var rad = max(0, (T_TOP - iv) * T_RB / T_H)
+        sideR[ii] = TREE_R; sideG[ii] = TREE_G; sideB[ii] = TREE_B
+        sideA[ii] = cov
+        frontOff[ii] = cov > 0 ? sqrt(max(0, rad * rad - cu * cu)) : -1
+        // Top view: the same green, a little brighter toward the tip,
+        // which is nearer the top panel.
+        var st = T_TOP - rh * T_H / T_RB
+        var kt = 0.6 + 0.4 * clamp((st - T_BOT) / T_H, 0, 1)
+        topR[ii] = TREE_R * kt; topG[ii] = TREE_G * kt; topB[ii] = TREE_B * kt
+        topA[ii] = clamp(T_RB - rh + 0.5, 0, 1)
+        sTop[ii] = rh < T_RB ? st : -99
+        capOK[ii] = rh < T_RB - 0.3 ? 1 : 0
+        floorBlk[ii] = (rh < T_RB && st > LO + 1) ? 1 : 0
+      }
+    }
+  }
+  for (var ju = 0; ju < N; ju++) {
+    for (var jv = 0; jv < N; jv++) {
+      var jj = ju * N + jv
+      var edge = 0
+      if (capOK[jj]) {
+        if (ju == 0 || !capOK[jj - N]) edge = 1
+        if (ju == N - 1 || !capOK[jj + N]) edge = 1
+        if (jv == 0 || !capOK[jj - 1]) edge = 1
+        if (jv == N - 1 || !capOK[jj + 1]) edge = 1
+      }
+      capEdge[jj] = edge
+    }
+  }
+  if (shp == 0) {
+    CAPZ = CZ; capMax = 2.5; capRepW = 1
+    capSideAtt = pow(FAR_ATT, (CX - sqrt(R * R * (1 - CAP_NZ * CAP_NZ)) - LO) / 16)
+  } else {
+    CAPZ = T_BOT; capMax = 1.2; capRepW = 0
+    capSideAtt = pow(FAR_ATT, (CX - LO) / 16)
   }
 }
-for (var ju = 0; ju < N; ju++) {
-  for (var jv = 0; jv < N; jv++) {
-    var jj = ju * N + jv
-    var edge = 0
-    if (capOK[jj]) {
-      if (ju == 0 || !capOK[jj - N]) edge = 1
-      if (ju == N - 1 || !capOK[jj + N]) edge = 1
-      if (jv == 0 || !capOK[jj - 1]) edge = 1
-      if (jv == N - 1 || !capOK[jj + 1]) edge = 1
-    }
-    capEdge[jj] = edge
+
+// Height of the ornament's top surface over (x, y), or -99 off it.
+function surfAt(x, y) {
+  var dx = x - CX, dy = y - CY
+  var rr = dx * dx + dy * dy
+  if (shp == 0) return rr < R * R ? CZ + sqrt(R * R - rr) : -99
+  var r = sqrt(rr)
+  return r < T_RB ? T_TOP - r * T_H / T_RB : -99
+}
+
+// Signed distance from the ornament's surface (negative inside); sets the
+// outward normal nX, nY, nZ.
+nX = 0; nY = 0; nZ = 1
+function shapeDist(x, y, z) {
+  var dx = x - CX, dy = y - CY
+  if (shp == 0) {
+    var dz = z - CZ
+    var d = sqrt(dx * dx + dy * dy + dz * dz)
+    if (d < 0.001) { nX = 0; nY = 0; nZ = 1; return -R }
+    nX = dx / d; nY = dy / d; nZ = dz / d
+    return d - R
   }
+  var r = sqrt(dx * dx + dy * dy)
+  var hx = 1, hy = 0
+  if (r > 0.001) { hx = dx / r; hy = dy / r }
+  nX = hx * T_H / T_L; nY = hy * T_H / T_L; nZ = T_RB / T_L
+  return (r * T_H + (z - T_TOP) * T_RB) / T_L
+}
+
+// Is (a, b) -- horizontal, height -- inside the ornament's side outline?
+function inSil(a, b) {
+  var da = a - CY
+  if (shp == 0) { var db = b - CZ; return da * da + db * db < R * R }
+  return b > T_BOT && b < T_TOP - abs(da) * T_H / T_RB
+}
+
+// Step a floor cell outward until the tree's base doesn't cover it.
+function unblock(c) {
+  var k = 0
+  while (floorBlk[c] && k < 8) {
+    var ux = floor(c / N), uy = c % N
+    var ox = ux - CX, oy = uy - CY
+    var ol = max(0.3, sqrt(ox * ox + oy * oy))
+    c = clamp(round(ux + ox / ol), 0, N - 1) * N + clamp(round(uy + oy / ol), 0, N - 1)
+    k++
+  }
+  return c
 }
 
 function cellOf(x, y) {
@@ -281,7 +403,8 @@ function depositInto(field, onCap, cell, amt) {
         var wgt = (ox == 0 || oy == 0) ? 0.12 : 0.06
         var nx2 = cx + ox, ny2 = cy + oy
         var nc = nx2 * N + ny2
-        if (nx2 >= 0 && nx2 < N && ny2 >= 0 && ny2 < N && (onCap == 0 || capOK[nc])) {
+        if (nx2 >= 0 && nx2 < N && ny2 >= 0 && ny2 < N &&
+            (onCap ? capOK[nc] : !floorBlk[nc])) {
           field[nc] += v * wgt
         } else {
           kept += wgt
@@ -301,7 +424,7 @@ function lowestAround(c) {
       var nx3 = cx + ox, ny3 = cy + oy
       if (nx3 >= 0 && nx3 < N && ny3 >= 0 && ny3 < N) {
         var nc3 = nx3 * N + ny3
-        if (H[nc3] < H[best] - 0.15) best = nc3
+        if (!floorBlk[nc3] && H[nc3] < H[best] - 0.15) best = nc3
       }
     }
   }
@@ -347,16 +470,24 @@ function splatFace(base, u, v, w) {
   }
 }
 
-function inDisc(a, b) {
-  var da = a - CY, db = b - CZ
-  return da * da + db * db < R * R
-}
-
 export function beforeRender(delta) {
   var dt = min(delta * 0.001, 0.1)
   frames++
   if (frames >= 2) mapped = 1
   stateT += dt
+  if (shpWant != shp) {
+    var firstBuild = shp < 0
+    buildShape(shpWant)
+    if (!firstBuild) {
+      // Snow on the old ornament has nowhere to be: drop it, and shake.
+      for (var cb = 0; cb < N * N; cb++) {
+        capH[cb] = 0; pendCap[cb] = 0
+        if (floorBlk[cb]) { H[cb] = 0; pendH[cb] = 0 }
+      }
+      spillAcc = 0
+      shakeAsked = 1
+    }
+  }
   if (shakeAsked) { shakeAsked = 0; shake() }
 
   var nTarget = floor(40 + ctlSnow * 80)
@@ -371,7 +502,7 @@ export function beforeRender(delta) {
       var sx = random(15), sy = random(15)
       var sc = cellOf(sx, sy)
       var sz = LO + H[sc] + 0.3
-      if (capOK[sc] && random(1) < 0.5) sz = sTop[sc] + capH[sc] + 0.3
+      if (floorBlk[sc] || (capOK[sc] && random(1) < 0.5)) sz = max(sTop[sc], LO) + capH[sc] + 0.3
       addFlake(sx, sy, sz, random(8) - 4, random(8) - 4, 3 + random(6))
     }
     for (var c1 = 0; c1 < N * N; c1++) {
@@ -422,17 +553,18 @@ export function beforeRender(delta) {
         killFlake(i)
       } else {
         // Ride the surface as it builds up beneath the flake.
-        pz[i] = pMeldCap[i] ? max(z, sTop[pMeldCell[i]] + capH[pMeldCell[i]])
+        var mst = surfAt(x, y)
+        if (mst < -50) mst = CAPZ
+        pz[i] = pMeldCap[i] ? max(z, mst + capH[pMeldCell[i]])
                             : max(z, LO + H[pMeldCell[i]])
         z = pz[i]
         var mw = pBri[i] * pMeld[i]
-        var mcell = cellOf(x, y)
-        var mYZ = inDisc(y, z), mXZ = inDisc(x, z)
+        var mYZ = inSil(y, z), mXZ = inSil(x, z)
         if (!(mYZ && x > CX)) splatFace(0, y, z, mw * att(x - LO))
         if (!(mYZ && x < CX)) splatFace(256, y, z, mw * att(HI - x))
         if (!(mXZ && y > CY)) splatFace(512, x, z, mw * att(y - LO))
         if (!(mXZ && y < CY)) splatFace(768, x, z, mw * att(HI - y))
-        if (!(sTop[mcell] > -50 && z < CZ)) splatFace(1024, x, y, mw * att(HI - z))
+        if (!(mst > CAPZ && z < mst - 0.3)) splatFace(1024, x, y, mw * att(HI - z))
         i++
       }
     } else {
@@ -447,14 +579,13 @@ export function beforeRender(delta) {
       var wx = a1 * sX * cZ + a3 * sX * cY + a4 * sX2 * cZ + a6 * sX2 * cY2
       var wy = a2 * sY * cZ - a3 * cX * sY + 2 * a5 * sY * cZ2 - a6 * cX2 * sY2
       var wz = -a1 * cX * sZ - a2 * cY * sZ - 2 * a4 * cX2 * sZ - a5 * cY * sZ2
-      // No flow into the sphere: fade the inward part near it.
-      var sx0 = x - CX, sy0 = y - CY, sz0 = z - CZ
-      var sd0 = sqrt(sx0 * sx0 + sy0 * sy0 + sz0 * sz0)
-      if (sd0 < R + WALL_BAND && sd0 > 0.01) {
-        var wn = (wx * sx0 + wy * sy0 + wz * sz0) / sd0
+      // No flow into the ornament: fade the inward part near it.
+      var sd0 = shapeDist(x, y, z)
+      if (sd0 < WALL_BAND) {
+        var wn = wx * nX + wy * nY + wz * nZ
         if (wn < 0) {
-          var cut = wn * (1 - clamp((sd0 - R) / WALL_BAND, 0, 1)) / sd0
-          wx -= cut * sx0; wy -= cut * sy0; wz -= cut * sz0
+          var cut = wn * (1 - clamp(sd0 / WALL_BAND, 0, 1))
+          wx -= cut * nX; wy -= cut * nY; wz -= cut * nZ
         }
       }
       wz -= sink * pSink[i]
@@ -474,15 +605,14 @@ export function beforeRender(delta) {
       var cell = cellOf(x, y)
       var settled = 0
 
-      // Sphere and its cap.
-      var dx = x - CX, dy = y - CY, dz = z - CZ
-      var dd = sqrt(dx * dx + dy * dy + dz * dz)
-      if (capOK[cell] && z > CZ) {
-        // True sphere height under the flake (sTop is per cell centre).
-        var rr2 = dx * dx + dy * dy
-        var surf = (rr2 < R * R ? CZ + sqrt(R * R - rr2) : CZ) + capH[cell]
+      // The ornament and its cap.
+      if (capOK[cell] && z > CAPZ) {
+        // True surface height under the flake (sTop is per cell centre).
+        var surf = surfAt(x, y)
+        if (surf < -50) surf = CAPZ
+        surf += capH[cell]
         if (z <= surf) {
-          if (canSettle && capH[cell] < CAP_MAX) {
+          if (canSettle && capH[cell] < capMax) {
             z = surf
             pMeldCap[i] = 1
             settled = 1
@@ -490,15 +620,24 @@ export function beforeRender(delta) {
             // Sit on the surface and drift outward so it slides off.
             z = surf
             if (vz[i] < 0) vz[i] = 0
-            if (dd > 0.01) { vx[i] += dx / dd * 3 * dt; vy[i] += dy / dd * 3 * dt }
+            var hdx = x - CX, hdy = y - CY
+            var hdd = sqrt(hdx * hdx + hdy * hdy)
+            if (hdd > 0.01) { vx[i] += hdx / hdd * 3 * dt; vy[i] += hdy / hdd * 3 * dt }
           }
         }
-      } else if (dd < R) {
-        // Steep part of the sphere: push out, drop the inward velocity.
-        var nx = dx / dd, ny = dy / dd, nz = dz / dd
-        x = CX + nx * R; y = CY + ny * R; z = CZ + nz * R
-        var vn = vx[i] * nx + vy[i] * ny + vz[i] * nz
-        if (vn < 0) { vx[i] -= vn * nx; vy[i] -= vn * ny; vz[i] -= vn * nz }
+      } else {
+        var sd = shapeDist(x, y, z)
+        if (sd < 0) {
+          // Steep part: push out, drop the inward velocity.
+          x -= sd * nX; y -= sd * nY; z -= sd * nZ
+          var vn = vx[i] * nX + vy[i] * nY + vz[i] * nZ
+          if (vn < 0) { vx[i] -= vn * nX; vy[i] -= vn * nY; vz[i] -= vn * nZ }
+          if (x < LO) x = LO
+          if (x > HI) x = HI
+          if (y < LO) y = LO
+          if (y > HI) y = HI
+          cell = cellOf(x, y)
+        }
       }
 
       // Floor.
@@ -506,7 +645,8 @@ export function beforeRender(delta) {
         var floorZ = LO + H[cell]
         if (z <= floorZ) {
           if (canSettle) {
-            // Roll down off any heap first.
+            // Off the tree's base, then roll down off any heap.
+            cell = unblock(cell)
             for (var roll = 0; roll < 3; roll++) cell = lowestAround(cell)
             x = floor(cell / N) + random(0.6) - 0.3
             y = cell % N + random(0.6) - 0.3
@@ -533,13 +673,14 @@ export function beforeRender(delta) {
 
       // Draw onto each face unless the sphere hides it from that side.
       var w = pBri[i]
-      var behindYZ = inDisc(y, z)
-      var behindXZ = inDisc(x, z)
+      var behindYZ = inSil(y, z)
+      var behindXZ = inSil(x, z)
       if (!(behindYZ && x > CX)) splatFace(0, y, z, w * att(x - LO))
       if (!(behindYZ && x < CX)) splatFace(256, y, z, w * att(HI - x))
       if (!(behindXZ && y > CY)) splatFace(512, x, z, w * att(y - LO))
       if (!(behindXZ && y < CY)) splatFace(768, x, z, w * att(HI - y))
-      if (!(sTop[cell] > -50 && z < CZ)) splatFace(1024, x, y, w * att(HI - z))
+      var fst = surfAt(x, y)
+      if (!(fst > CAPZ && z < fst - 0.3)) splatFace(1024, x, y, w * att(HI - z))
       i++
     }
   }
@@ -562,14 +703,14 @@ export function beforeRender(delta) {
   // ---- slump the floor ----
   for (var c = 0; c < N * N; c++) {
     var cxx = floor(c / N), cyy = c % N
-    if (cxx < N - 1) {
+    if (cxx < N - 1 && !floorBlk[c] && !floorBlk[c + N]) {
       var d1 = H[c] - H[c + N]
       if (abs(d1) > REPOSE) {
         var m1 = min((abs(d1) - REPOSE) / 2, maxMove)
         if (d1 > 0) { H[c] -= m1; H[c + N] += m1 } else { H[c] += m1; H[c + N] -= m1 }
       }
     }
-    if (cyy < N - 1) {
+    if (cyy < N - 1 && !floorBlk[c] && !floorBlk[c + 1]) {
       var d2 = H[c] - H[c + 1]
       if (abs(d2) > REPOSE) {
         var m2 = min((abs(d2) - REPOSE) / 2, maxMove)
@@ -582,7 +723,7 @@ export function beforeRender(delta) {
   for (var k = 0; k < N * N; k++) {
     if (capOK[k]) {
     if (k + N < N * N && capOK[k + N]) {
-      var e1 = (sTop[k] + capH[k]) - (sTop[k + N] + capH[k + N])
+      var e1 = capRepW * (sTop[k] - sTop[k + N]) + capH[k] - capH[k + N]
       if (abs(e1) > CAP_REPOSE) {
         var n1 = min((abs(e1) - CAP_REPOSE) / 2, maxMove)
         if (e1 > 0) {
@@ -593,7 +734,7 @@ export function beforeRender(delta) {
       }
     }
     if ((k % N) < N - 1 && capOK[k + 1]) {
-      var e2 = (sTop[k] + capH[k]) - (sTop[k + 1] + capH[k + 1])
+      var e2 = capRepW * (sTop[k] - sTop[k + 1]) + capH[k] - capH[k + 1]
       if (abs(e2) > CAP_REPOSE) {
         var n2 = min((abs(e2) - CAP_REPOSE) / 2, maxMove)
         if (e2 > 0) {
@@ -635,7 +776,9 @@ export function beforeRender(delta) {
         var dd2 = fc == 0 || fc == 2 ? d : N - 1 - d
         var hc = fc < 2 ? dd2 * N + u : u * N + dd2
         var top = LO + H[hc]
-        if (top > covered) {
+        // The tree hides the floor snow behind it, up to its outline.
+        if (floorBlk[hc] && silTop[u] > covered) covered = silTop[u]
+        if (!floorBlk[hc] && top > covered) {
           var k3 = att(d + 0.5)
           var row = max(0, floor(covered + 0.5) - 1)
           while (row < N && row - 0.5 < top) {
@@ -670,7 +813,6 @@ export function beforeRender(delta) {
 
 var BG_R = 0, BG_G = 0.008, BG_B = 0.03
 var SNOW = 0.7
-capSideAtt = pow(FAR_ATT, (CX - sqrt(R * R * (1 - CAP_NZ * CAP_NZ)) - LO) / 16)
 
 function drawCell(cell) {
   var f = floor(cell / 256)
@@ -679,7 +821,7 @@ function drawCell(cell) {
   var r = BG_R, g = BG_G, b = BG_B, a, s
 
   if (f < 4) {
-    // Gold disc.
+    // The ornament.
     a = sideA[uv]
     if (a > 0) {
       r += (sideR[uv] - r) * a; g += (sideG[uv] - g) * a; b += (sideB[uv] - b) * a
@@ -693,7 +835,21 @@ function drawCell(cell) {
         r += (SNOW - r) * s; g += (SNOW - g) * s; b += (SNOW * 1.05 - b) * s
       }
     }
-    // Floor snow (already attenuated by depth), in front of the sphere.
+    // Cap snow on the ornament's upward-facing front surface.
+    var fo = frontOff[uv]
+    if (fo >= 0 && a > 0) {
+      var fcell
+      if (f == 0) fcell = cellOf(CX - fo, u)
+      else if (f == 1) fcell = cellOf(CX + fo, u)
+      else if (f == 2) fcell = cellOf(u, CY - fo)
+      else fcell = cellOf(u, CY + fo)
+      var cs = capH[fcell]
+      if (cs > 0.02) {
+        s = clamp(cs * 1.5, 0, 1) * a * att(CX - LO - fo)
+        r += (SNOW - r) * s; g += (SNOW - g) * s; b += (SNOW * 1.05 - b) * s
+      }
+    }
+    // Floor snow (already attenuated by depth), in front of the ornament.
     s = sideSnow[cell]
     if (s > 0) {
       r += (SNOW - r) * s; g += (SNOW - g) * s; b += (SNOW * 1.05 - b) * s
