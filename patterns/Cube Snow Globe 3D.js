@@ -78,7 +78,7 @@
 
   Sliders:
     Snow    number of flakes (40 to 120)
-    Shake   how violently the globe is shaken
+    Shake   how violently the globe is shaken; moving it shakes it now
     Sink    how fast flakes sink in still water
     Pause   how long it rests, settled, before the next shake (2 to 30 s)
 */
@@ -89,7 +89,16 @@ ctlSink  = 0.4
 ctlPause = 0.25
 // Clamped: a pattern saved over the API can start sliders at garbage values.
 export function sliderSnow(v)  { ctlSnow = clamp(v, 0, 1) }
-export function sliderShake(v) { ctlShake = clamp(v, 0, 1) }
+// Moving Shake also shakes the globe right away. The handler only sets a
+// flag; beforeRender does the shake (calling functions outside the
+// render path misbehaved on firmware 3.48). Only a real change counts, so
+// the device re-sending the stored value doesn't shake.
+shakeAsked = 0
+export function sliderShake(v) {
+  v = clamp(v, 0, 1)
+  if (abs(v - ctlShake) > 0.001) shakeAsked = 1
+  ctlShake = v
+}
 export function sliderSink(v)  { ctlSink = clamp(v, 0, 1) }
 export function sliderPause(v) { ctlPause = clamp(v, 0, 1) }
 
@@ -303,6 +312,15 @@ function shake() {
   state = 2
   stateT = 0
   swirl = 6 + ctlShake * 22
+  // A shake can come mid-settle: flakes still merging into the pile go
+  // back into the water, and everyone gets a fresh settling threshold.
+  for (var sk = 0; sk < nP; sk++) {
+    if (pMeld[sk] > 0) {
+      pMeld[sk] = 0
+      vz[sk] = 3 + random(5)
+    }
+    pCalm[sk] = CALM_LO + random(CALM_HI - CALM_LO)
+  }
 }
 
 // Start mid-shake, snow already spread through the water.
@@ -310,7 +328,9 @@ var startCount = floor(40 + ctlSnow * 80)
 for (var sc0 = 0; sc0 < startCount; sc0++) {
   addFlake(random(15), random(15), random(15), random(4) - 2, random(4) - 2, random(4) - 2)
 }
-shake()
+// Start with a shake, done by the first frame: calling shake() here at
+// setup stopped the pattern with a VM error on firmware 3.48.
+shakeAsked = 1
 stateT = 1     // skip the resuspension phase on the very first shake
 
 // Project one flake onto a face buffer with bilinear weights.
@@ -337,6 +357,7 @@ export function beforeRender(delta) {
   frames++
   if (frames >= 2) mapped = 1
   stateT += dt
+  if (shakeAsked) { shakeAsked = 0; shake() }
 
   var nTarget = floor(40 + ctlSnow * 80)
   var sink = 0.6 + ctlSink * 2.4
