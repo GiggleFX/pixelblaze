@@ -1,10 +1,11 @@
 function (pixelCount) {
   // Set to true to flip the map vertically (up ↔ down).
   var flipVertical = false
-  // Set to true when the sides come out upside down but the top panel is
-  // correct (side panels mounted the other way up). Flips only the four
-  // sides, leaving the top panel at the top. Needed on Lightcube 2.
-  var flipSides = false
+  // Flips only the four sides, leaving the top panel at the top. On by
+  // default: GiggleFX cubes (Lightcube 2 onward) mount the side panels this
+  // way up. Set to false if the sides come out upside down (blue at the
+  // bottom in the orientation test) but the top panel is correct.
+  var flipSides = true
 
   width = 16
   function side(targets, offsets) {
