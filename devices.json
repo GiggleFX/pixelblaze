@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Device profiles for setting up GiggleFX lights, read by the GiggleFX Control app. Paths are relative to this repo. A missing field is left as the controller has it. mapOptions sets 'var <flag> = ...' at the top of the map file. 'verified' is true when the settings were read from a real device of that type.",
+  "about": "Device profiles for setting up GiggleFX lights, read by the GiggleFX Control app. Paths are relative to this repo. A missing field is left as the controller has it. mapOptions sets 'var <flag> = ...' at the top of the map file. 'verified' is true when the settings were read from a real device of that type. keepPatterns lists patterns setup leaves on a light; one with 'library' (a patterns.electromage.com ID) is downloaded from there when the light doesn't have it. 'orientation' names a test pattern, what it should look like, and when to turn on each map flag.",
   "deletePatternPrefixes": [
     "Example",
     "An Intro to"
@@ -24,26 +24,141 @@
         "flipVertical": false,
         "flipSides": false
       },
-      "defaultPattern": "patterns/Firebox 3D.js",
+      "defaultPattern": "patterns/Cube Snowfall 3D.js",
       "patterns": [
-        "patterns/Cube Fire 3D.js",
-        "patterns/Firebox 3D.js",
-        "patterns/Lava Lamp 3D.js",
         "patterns/Cosmic Giggle Beacon.js",
         "patterns/Cube Christmas Tree 3D.js",
         "patterns/Cube Snow Globe 3D.js",
-        "patterns/Cube Snowfall 3D.js",
-        "patterns/Sound - Cube Frequency Bands 3D.js",
-        "patterns/Sound - Fast Pulse 3D.js",
-        "patterns/Sound - Spotlights 3D.js",
-        "patterns/Sound - Coronal Mass Ejection.js",
-        "patterns/Sound - Edgeburst.js",
-        "patterns/Sound - Marching Rainbow.js",
-        "patterns/Sound - Millipede.js",
-        "patterns/Sound - Oasis.js",
-        "patterns/Sound - Lightning ZAP.js"
+        "patterns/Cube Snowfall 3D.js"
       ],
-      "notes": "Settings read from Lightcube 2 (3.71). Lightcube 2 needs flipSides."
+      "keepPatterns": [
+        {
+          "name": "blink fade"
+        },
+        {
+          "name": "block reflections"
+        },
+        {
+          "name": "color bands"
+        },
+        {
+          "name": "color fade pulse"
+        },
+        {
+          "name": "color twinkle bounce"
+        },
+        {
+          "name": "color twinkles"
+        },
+        {
+          "name": "Coronal Mass Ejection",
+          "library": "dueoKmMJLRwQb6ZN3"
+        },
+        {
+          "name": "cube fire 3D"
+        },
+        {
+          "name": "DAFTPUNK",
+          "library": "TJGzDkMzjJEaR5KD9"
+        },
+        {
+          "name": "edgeburst"
+        },
+        {
+          "name": "fast pulse 2D/3D"
+        },
+        {
+          "name": "fast pulse 3d",
+          "library": "5ogsMbJSD55kDP9mF"
+        },
+        {
+          "name": "fireflies"
+        },
+        {
+          "name": "firework dust"
+        },
+        {
+          "name": "firework rocket sparks"
+        },
+        {
+          "name": "glitch bands"
+        },
+        {
+          "name": "green ripple reflections"
+        },
+        {
+          "name": "honeycomb 2D/3D"
+        },
+        {
+          "name": "KITT"
+        },
+        {
+          "name": "Mandelbrot 2D",
+          "library": "zt7EPKbLDtvowhLcT"
+        },
+        {
+          "name": "marching rainbow"
+        },
+        {
+          "name": "millipede"
+        },
+        {
+          "name": "opposites"
+        },
+        {
+          "name": "Perlin fire",
+          "library": "nqTQrm9MMG5Ge3WSg"
+        },
+        {
+          "name": "Perlin Kaleidoscope 2D",
+          "library": "bEdTMdnYZvoHonkmm"
+        },
+        {
+          "name": "pulse 2D"
+        },
+        {
+          "name": "rainbow fonts"
+        },
+        {
+          "name": "rainbow melt"
+        },
+        {
+          "name": "slow color shift"
+        },
+        {
+          "name": "sparkfire"
+        },
+        {
+          "name": "sparks"
+        },
+        {
+          "name": "sparks center"
+        },
+        {
+          "name": "spin cycle"
+        },
+        {
+          "name": "spiral twirls 2D"
+        },
+        {
+          "name": "spotlights / rotation 3D"
+        },
+        {
+          "name": "static random colors"
+        },
+        {
+          "name": "xorcery 2D/3D"
+        }
+      ],
+      "notes": "Settings read from Lightcube 2 (3.71). Lightcube 2 needs flipSides. The pattern set is Lightcube 2's on 2026-12-12: the repo patterns are installed; keepPatterns stay if the light has them (most ship with Pixelblaze), and those with a library ID are downloaded from patterns.electromage.com when missing (same code as on Lightcube 2).",
+      "orientation": {
+        "pattern": "patterns/Test - Cube Orientation 3D.js",
+        "expect": "The four sides fade from red at the bottom to blue at the top, and the top panel is plain white.",
+        "options": {
+          "flipSides": "Turn on if the sides are upside down (blue at the bottom) but the top panel is white. Lightcube 2 needs this.",
+          "flipVertical": "Turn on if the top panel shows colors instead of white, or everything is upside down."
+        }
+      }
     },
     {
       "id": "cuboid",
