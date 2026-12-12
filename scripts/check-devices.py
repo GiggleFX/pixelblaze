@@ -4,6 +4,8 @@ Check devices.json against the repo:
 
   - every map and pattern file it names exists
   - the default pattern is one of the type's patterns
+  - keepPatterns entries have unique names, and library IDs look like pattern IDs
+  - an orientation check names an existing pattern and only mapOptions flags
   - every mapOptions flag is a 'var <flag> = ...' line in the map
   - with the toolchain venv (py_mini_racer), each map, with its options applied,
     returns exactly pixelCount points
@@ -59,6 +61,28 @@ def main():
             errors.append(f"{where}: defaultPattern is not in patterns")
         if len(t.get("patterns", [])) != len(set(t.get("patterns", []))):
             errors.append(f"{where}: a pattern is listed twice")
+        kept = t.get("keepPatterns", [])
+        names = [k.get("name") for k in kept]
+        if not all(names):
+            errors.append(f"{where}: a keepPatterns entry has no name")
+        if len(names) != len(set(names)):
+            errors.append(f"{where}: a keepPatterns name is listed twice")
+        installed = {os.path.splitext(os.path.basename(p))[0] for p in t.get("patterns", [])}
+        if installed & set(names):
+            errors.append(f"{where}: {sorted(installed & set(names))} is both installed and kept")
+        for k in kept:
+            lib = k.get("library")
+            if lib is not None and not re.fullmatch(r"[A-Za-z0-9]{17}", lib):
+                errors.append(f"{where}: {k.get('name')}: library ID {lib!r} isn't 17 letters and digits")
+        check = t.get("orientation")
+        if check:
+            if not os.path.isfile(os.path.join(REPO, check.get("pattern", ""))):
+                errors.append(f"{where}: orientation pattern {check.get('pattern')} not found")
+            if not check.get("expect"):
+                errors.append(f"{where}: orientation has no 'expect'")
+            for flag in check.get("options", {}):
+                if flag not in t.get("mapOptions", {}):
+                    errors.append(f"{where}: orientation option {flag} is not in mapOptions")
 
         map_path = os.path.join(REPO, t.get("map", ""))
         if not os.path.isfile(map_path):
