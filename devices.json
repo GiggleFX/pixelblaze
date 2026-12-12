@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "about": "Device profiles for setting up GiggleFX lights, read by the GiggleFX Control app. Paths are relative to this repo. A missing field is left as the controller has it. mapOptions sets 'var <flag> = ...' at the top of the map file. 'verified' is true when the settings were read from a real device of that type.",
+  "deletePatternPrefixes": [
+    "Example",
+    "An Intro to"
+  ],
+  "types": [
+    {
+      "id": "cube",
+      "name": "Lightcube",
+      "symbol": "cube",
+      "verified": true,
+      "nameHints": [
+        "cube"
+      ],
+      "pixelCount": 1280,
+      "ledType": 2,
+      "colorOrder": "GRB",
+      "dataSpeed": 3500000,
+      "maxBrightness": 50,
+      "map": "pixelmaps/cube-top-last.js",
+      "mapOptions": {
+        "flipVertical": false,
+        "flipSides": false
+      },
+      "defaultPattern": "patterns/Firebox 3D.js",
+      "patterns": [
+        "patterns/Cube Fire 3D.js",
+        "patterns/Firebox 3D.js",
+        "patterns/Lava Lamp 3D.js",
+        "patterns/Cosmic Giggle Beacon.js",
+        "patterns/Cube Christmas Tree 3D.js",
+        "patterns/Cube Snow Globe 3D.js",
+        "patterns/Cube Snowfall 3D.js",
+        "patterns/Sound - Cube Frequency Bands 3D.js",
+        "patterns/Sound - Fast Pulse 3D.js",
+        "patterns/Sound - Spotlights 3D.js",
+        "patterns/Sound - Coronal Mass Ejection.js",
+        "patterns/Sound - Edgeburst.js",
+        "patterns/Sound - Marching Rainbow.js",
+        "patterns/Sound - Millipede.js",
+        "patterns/Sound - Oasis.js",
+        "patterns/Sound - Lightning ZAP.js"
+      ],
+      "notes": "Settings read from Lightcube 2 (3.71). Lightcube 2 needs flipSides."
+    },
+    {
+      "id": "cuboid",
+      "name": "Light Cuboid",
+      "symbol": "rectangle.portrait",
+      "verified": false,
+      "nameHints": [
+        "cuboid"
+      ],
+      "pixelCount": 1024,
+      "maxBrightness": 50,
+      "map": "pixelmaps/cuboid.js",
+      "defaultPattern": "patterns/Firebox 3D.js",
+      "patterns": [
+        "patterns/Firebox 3D.js",
+        "patterns/Lava Lamp 3D.js",
+        "patterns/Sound - Fast Pulse 3D.js",
+        "patterns/Sound - Spotlights 3D.js",
+        "patterns/Sound - Coronal Mass Ejection.js",
+        "patterns/Sound - Edgeburst.js",
+        "patterns/Sound - Marching Rainbow.js",
+        "patterns/Sound - Millipede.js",
+        "patterns/Sound - Oasis.js",
+        "patterns/Sound - Lightning ZAP.js"
+      ]
+    },
+    {
+      "id": "lightbar",
+      "name": "Lightbar",
+      "symbol": "light.strip.2",
+      "verified": false,
+      "nameHints": [
+        "lightbar",
+        "light bar",
+        "booth"
+      ],
+      "pixelCount": 2560,
+      "outputExpander": true,
+      "map": "pixelmaps/halfcuboid-bar.js",
+      "defaultPattern": "patterns/Sound - Lightbar Plasma 2D.js",
+      "patterns": [
+        "patterns/Lightbar Boxes 2D.js",
+        "patterns/Sound - Lightbar Beat Boxes 2D.js",
+        "patterns/Sound - Lightbar Comets 2D.js",
+        "patterns/Sound - Lightbar Matrix Rain 2D.js",
+        "patterns/Sound - Lightbar Plasma 2D.js",
+        "patterns/Sound - Lightbar Ripples 2D.js",
+        "patterns/Sound - Lightbar Wind Particles 2D.js",
+        "patterns/Sound - Aurora Borealis 2D.js",
+        "patterns/Sound - Doom Fire 2D.js",
+        "patterns/Sound - Bouncy Box Trails 2D.js",
+        "patterns/Bouncing Box Trails 2D.js",
+        "patterns/Bouncy Boxes 2D.js",
+        "patterns/Bouncy Boxes Glitch Bands 2D.js",
+        "patterns/Sound - KITT.js",
+        "patterns/Sound - Sparks Center.js"
+      ],
+      "mapOptions": {
+        "flatten": true
+      },
+      "notes": "LED type and channels are set on the output expander; setup leaves them alone. flatten makes the map a 160x16 plane for the 2D patterns."
+    },
+    {
+      "id": "lightstick",
+      "name": "Lightstick",
+      "symbol": "light.beacon.max",
+      "verified": false,
+      "nameHints": [
+        "lightstick",
+        "stick"
+      ],
+      "pixelCount": 256,
+      "map": "pixelmaps/lightstick.js",
+      "defaultPattern": "patterns/Sound - Marching Rainbow.js",
+      "patterns": [
+        "patterns/Sound - Coronal Mass Ejection.js",
+        "patterns/Sound - Edgeburst.js",
+        "patterns/Sound - Marching Rainbow.js",
+        "patterns/Sound - Millipede.js",
+        "patterns/Sound - Oasis.js",
+        "patterns/Sound - Lightning ZAP.js"
+      ]
+    },
+    {
+      "id": "beacon",
+      "name": "Mini Beacon",
+      "symbol": "light.beacon.min",
+      "verified": false,
+      "nameHints": [
+        "beacon"
+      ],
+      "pixelCount": 256,
+      "map": "pixelmaps/cylinder.js",
+      "defaultPattern": "patterns/Cosmic Giggle Beacon.js",
+      "patterns": [
+        "patterns/Cosmic Giggle Beacon.js",
+        "patterns/Sound - Coronal Mass Ejection.js",
+        "patterns/Sound - Edgeburst.js",
+        "patterns/Sound - Marching Rainbow.js",
+        "patterns/Sound - Millipede.js",
+        "patterns/Sound - Oasis.js",
+        "patterns/Sound - Lightning ZAP.js"
+      ]
+    }
+  ]
+}
