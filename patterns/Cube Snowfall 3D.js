@@ -22,6 +22,9 @@
     Color     hue of the snow, clouds and night sky
     Tint      how strongly that hue shows (0 = pure white snow)
     Gusts     random gusts of wind (0 = none); more = more often, harder
+    Multicolor  switch: the hue cycles around the colour wheel, once every
+              CYCLE seconds, starting from Color. Tint still sets how
+              strongly it shows -- raise it to see the colours on the snow.
 
   Gusts: each gust ramps up over ~0.5s, holds 1-2.5s, and dies away over
   ~1.2s, in a random direction around the cube. While it blows it sweeps
@@ -64,6 +67,12 @@ export function sliderWind(v)     { ctlWind = clamp(v, 0, 1) }
 export function sliderColor(v)    { ctlHue = clamp(v, 0, 1) }
 export function sliderTint(v)     { ctlTint = clamp(v, 0, 1) }
 export function sliderGusts(v)    { ctlGust = clamp(v, 0, 1) }
+// A toggle: compare rather than test truthiness, since a control saved over
+// the API can start at a garbage value.
+multi = 0
+export function toggleMulticolor(on) { multi = on >= 0.5 ? 1 : 0 }
+var CYCLE = 30          // seconds per trip around the colour wheel
+hueShift = 0            // how far round the wheel the cycle has got, 0..1
 
 // ---- strip geometry ----
 var COLS = 64          // 4 sides x 16 around the cube
@@ -373,8 +382,17 @@ export function beforeRender(delta) {
   // Cloud brightness tracks fill: dim at the start, brighter as snow piles up.
   topLevel = 0.08 + 0.32 * fill
 
-  hueSat(ctlHue, ctlTint); sR = cr; sG = cg; sB = cb
-  hueSat(ctlHue, 1);       kR = cr; kG = cg; kB = cb
+  // Multicolor: advance round the wheel by dt, so the speed doesn't
+  // depend on frame rate. Turning it off returns to the Color hue.
+  if (multi) {
+    hueShift += dt / CYCLE
+    if (hueShift >= 1) hueShift -= 1
+  } else {
+    hueShift = 0
+  }
+  var hue = ctlHue + hueShift
+  hueSat(hue, ctlTint); sR = cr; sG = cg; sB = cb
+  hueSat(hue, 1);       kR = cr; kG = cg; kB = cb
 }
 
 // Snow and clouds take ctlHue at ctlTint saturation; the dim night sky
