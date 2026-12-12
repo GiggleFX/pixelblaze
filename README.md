@@ -86,3 +86,19 @@ changing anything, so `--pixels 1024` needs a matching map such as
   add `--force` only if you really mean to rename it.
 - **"Could not connect"**: a Pixelblaze only allows a few connections at once.
   Close any web UI tabs open on it, or reboot it (patterns and maps survive).
+
+## Device profiles
+
+`devices.json` describes each kind of GiggleFX light: its pixel count, LED settings, pixel map (with map flags), the patterns to install and which one plays first. The GiggleFX Control app uses it to set up new lights. Adding a new light, such as the sphere, means adding an entry and a map; the app doesn't need to change.
+
+- A field that is missing is left as the controller has it. The Lightbar has no LED settings, for example, because those live on its output expander.
+- `verified: true` means the settings were read from a real light of that type. So far that is only the cube (Lightcube 2). Check the others against a real light before relying on them.
+- `mapOptions` sets the `var <flag> = …` lines at the top of the map, such as `flipSides` for Lightcube 2 or `flatten` for the Lightbar's 2D patterns.
+
+After editing it, run:
+
+```sh
+tools/.venv/bin/python scripts/check-devices.py
+```
+
+The script checks that every file exists, that the default pattern is in the list, and that each map, with its options applied, returns exactly `pixelCount` points.
