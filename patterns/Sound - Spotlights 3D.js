@@ -19,11 +19,11 @@ scale = 1 / (PI * PI)   // How wide the "spotlights" are
 
 // ---- UI ----
 var beatsPerSpinCtrl = 0.4   // 0 = 1 beat/turn, 1 = 8 beats/turn (default ≈ 3.8)
-export function sliderBeatsPerSpin(v) { beatsPerSpinCtrl = v }
+export function sliderBeatsPerSpin(v) { beatsPerSpinCtrl = clamp(v, 0, 1) }
 
 // Manual BPM. 0 = use auto-detected BPM; otherwise scales 100..150 BPM.
 var manualBpmCtrl = 0
-export function sliderManualBpm(v) { manualBpmCtrl = v }
+export function sliderManualBpm(v) { manualBpmCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

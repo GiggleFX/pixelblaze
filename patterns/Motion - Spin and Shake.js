@@ -10,21 +10,25 @@ export var sensitivity
 
 var sensitivity = 100
 export function sliderSensitivity(v) {
+  v = clamp(v, 0, 1)
   sensitivity = 10 + v * 490
 }
 
 var shakeThresh = 5
 export function sliderShakeThreshold(v) {
+  v = clamp(v, 0, 1)
   shakeThresh = v * 5
 }
 
 var explodeDecay = 2.5
 export function sliderExplodeDecay(v) {
+  v = clamp(v, 0, 1)
   explodeDecay = v * 5
 }
 
 var explodeAmount = 1
 export function sliderExplodeAmount(v) {
+  v = clamp(v, 0, 1)
   explodeAmount = v * 1
 }
 

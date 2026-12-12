@@ -5,6 +5,7 @@ export var pos
 var sensitivity = 100  // lower = faster. Tune to taste.
 
 export function sliderSensitivity(v) {
+  v = clamp(v, 0, 1)
   sensitivity = 10 + v * 490  // slider maps 0..1 to range 10..500
 }
 

@@ -34,13 +34,13 @@ ctlHue    = 0.755  // base hue of the first blob
 ctlSpread = 0.705  // how far the other blobs' hues fan out around the wheel
 ctlGlow   = 0.375  // brightness of the heater glow at the base
 
-export function sliderSpeed(v)       { ctlSpeed  = v }
-export function sliderBlobSize(v)    { ctlSize   = v }
-export function sliderBlobs(v)       { ctlCount  = v }
-export function sliderRiseHeight(v)  { ctlHeight = v }
-export function sliderHue(v)         { ctlHue    = v }
-export function sliderColorSpread(v) { ctlSpread = v }
-export function sliderGlow(v)        { ctlGlow   = v }
+export function sliderSpeed(v)       { ctlSpeed  = clamp(v, 0, 1) }
+export function sliderBlobSize(v)    { ctlSize   = clamp(v, 0, 1) }
+export function sliderBlobs(v)       { ctlCount  = clamp(v, 0, 1) }
+export function sliderRiseHeight(v)  { ctlHeight = clamp(v, 0, 1) }
+export function sliderHue(v)         { ctlHue    = clamp(v, 0, 1) }
+export function sliderColorSpread(v) { ctlSpread = clamp(v, 0, 1) }
+export function sliderGlow(v)        { ctlGlow   = clamp(v, 0, 1) }
 
 // ---- tuning constants ----
 var zAspect = 0.35  // vertical shape of a blob: walls are 8px wide x 32px

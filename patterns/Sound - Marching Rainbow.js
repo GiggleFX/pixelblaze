@@ -32,15 +32,15 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 // Beats per full march of the sieve. Low = frantic, high = a slow crawl.
 var marchCtrl = 0.45
-export function sliderBeatsPerMarch(v) { marchCtrl = v }
+export function sliderBeatsPerMarch(v) { marchCtrl = clamp(v, 0, 1) }
 
 // How hard each kick kicks the sieve forward.
 var stepCtrl = 0.4
-export function sliderBeatStep(v) { stepCtrl = v }
+export function sliderBeatStep(v) { stepCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

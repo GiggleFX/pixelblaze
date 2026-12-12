@@ -67,21 +67,21 @@
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars; each
 // is called with the slider's 0..1 value whenever it moves.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 // Number of blank cells, 1..20. Changing this rebuilds the board.
 var blanksCtrl = 0.28       // -> 6 blanks
-export function sliderBlanks(v) { blanksCtrl = v }
+export function sliderBlanks(v) { blanksCtrl = clamp(v, 0, 1) }
 
 var runLengthCtrl = 0.5     // longest run a single blank can pull, 1..10 boxes
-export function sliderRunLength(v) { runLengthCtrl = v }
+export function sliderRunLength(v) { runLengthCtrl = clamp(v, 0, 1) }
 
 // Slide duration as a fraction of one beat. At 0 the slide is ~5% of a beat,
 // i.e. effectively an instant jump; at 1 a box is still travelling when the
 // next beat lands. Defaulted high: the more frames a slide spans, the more
 // distinct sub-pixel positions the eye gets to see.
 var slideTimeCtrl = 0.85
-export function sliderSlideTime(v) { slideTimeCtrl = v }
+export function sliderSlideTime(v) { slideTimeCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

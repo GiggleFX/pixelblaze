@@ -9,21 +9,25 @@ export var accelerometer
 // --- Sliders ---
 var saturation = 1
 export function sliderSaturation(v) {
+  v = clamp(v, 0, 1)
   saturation = v
 }
 
 var speedMul = 1
 export function sliderSpeed(v) {
+  v = clamp(v, 0, 1)
   speedMul = 0.2 + v * 4.8
 }
 
 var pulseWidth = 2.5
 export function sliderPulseLength(v) {
+  v = clamp(v, 0, 1)
   pulseWidth = 1 + v * 7
 }
 
 var maxPulses = 16
 export function sliderMaxPulses(v) {
+  v = clamp(v, 0, 1)
   maxPulses = floor(4 + v * 20)
 }
 
@@ -31,6 +35,7 @@ export function sliderMaxPulses(v) {
 var axisA = 0
 var axisB = 1
 export function sliderAxis(v) {
+  v = clamp(v, 0, 1)
   if (v < 0.33) {
     axisA = 0; axisB = 1
   } else if (v < 0.66) {
@@ -42,11 +47,13 @@ export function sliderAxis(v) {
 
 var shakeThreshold = 0.02
 export function sliderShakeThreshold(v) {
+  v = clamp(v, 0, 1)
   shakeThreshold = 0.001 + v * 0.099
 }
 
 var shakeReset = 2
 export function sliderShakeReset(v) {
+  v = clamp(v, 0, 1)
   shakeReset = 0.5 + v * 4.5
 }
 

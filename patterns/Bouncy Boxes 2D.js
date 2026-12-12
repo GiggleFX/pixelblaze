@@ -38,15 +38,18 @@ var glitchVal  = 0.00           // sparkle brightness
 var glitchSat  = 1.0
 
 export function sliderGlitchRate(v) {
-  // v is automatically passed as a value between 0.0 and 1.0
+  v = clamp(v, 0, 1);
+  // sliders send 0..1, but junk before the slider is first saved
   glitchRate = v;
 }
 export function sliderGlitchBrightness(v) {
-  // v is automatically passed as a value between 0.0 and 1.0
+  v = clamp(v, 0, 1);
+  // sliders send 0..1, but junk before the slider is first saved
   glitchVal = v;
 }
 export function sliderGlitchSat(v) {
-  // v is automatically passed as a value between 0.0 and 1.0
+  v = clamp(v, 0, 1);
+  // sliders send 0..1, but junk before the slider is first saved
   glitchSat = v;
 }
 
@@ -58,19 +61,23 @@ var tearVal = 0.5          // brightness for tear pixels
 var tearSat = .05 
 
 export function sliderTearChance(v) {
-  // v is automatically passed as a value between 0.0 and 1.0
+  v = clamp(v, 0, 1);
+  // sliders send 0..1, but junk before the slider is first saved
   tearChance = v;
 }
 export function sliderTearFramesPerSec(v) {
-  // v is automatically passed as a value between 0.0 and 1.0
+  v = clamp(v, 0, 1);
+  // sliders send 0..1, but junk before the slider is first saved
   tearFramesPerSec = v * 10;
 }
 export function sliderTearBrightness(v) {
-  // v is automatically passed as a value between 0.0 and 1.0
+  v = clamp(v, 0, 1);
+  // sliders send 0..1, but junk before the slider is first saved
   tearVal = v;
 }
 export function sliderTearSat(v) {
-  // v is automatically passed as a value between 0.0 and 1.0
+  v = clamp(v, 0, 1);
+  // sliders send 0..1, but junk before the slider is first saved
   tearSat = v;
 }
 

@@ -24,14 +24,14 @@ ctlColorSpread = 0.5   // how far hue shifts from cool base to hot tips
 ctlColorCycle  = 0     // drift the base hue over time (0 = static color)
 ctlWhiteHot    = 0.25  // how much the hottest flame washes to white (0 = none)
 
-export function sliderIntensity(v)   { ctlIntensity   = v }
-export function sliderFlameHeight(v) { ctlFlameHeight = v }
-export function sliderTurbulence(v)  { ctlTurbulence  = v }
-export function sliderSpeed(v)       { ctlSpeed       = v }
-export function sliderColor(v)       { ctlColor       = v }
-export function sliderColorSpread(v) { ctlColorSpread = v }
-export function sliderColorCycle(v)  { ctlColorCycle  = v }
-export function sliderWhiteHot(v)    { ctlWhiteHot    = v }
+export function sliderIntensity(v)   { ctlIntensity   = clamp(v, 0, 1) }
+export function sliderFlameHeight(v) { ctlFlameHeight = clamp(v, 0, 1) }
+export function sliderTurbulence(v)  { ctlTurbulence  = clamp(v, 0, 1) }
+export function sliderSpeed(v)       { ctlSpeed       = clamp(v, 0, 1) }
+export function sliderColor(v)       { ctlColor       = clamp(v, 0, 1) }
+export function sliderColorSpread(v) { ctlColorSpread = clamp(v, 0, 1) }
+export function sliderColorCycle(v)  { ctlColorCycle  = clamp(v, 0, 1) }
+export function sliderWhiteHot(v)    { ctlWhiteHot    = clamp(v, 0, 1) }
 
 scroll = 0
 swirl  = 0
