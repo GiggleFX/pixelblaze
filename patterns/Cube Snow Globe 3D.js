@@ -2,8 +2,9 @@
   Cube Snow Globe 3D
 
   The cube is a snow globe with an ornament in the middle: a gold sphere
-  floating in the water, or a Christmas tree (a cone standing on the
-  floor, in the dark green of Cube Christmas Tree 3D's background).
+  floating in the water, a Christmas tree (a cone standing on the
+  floor, in the dark green of Cube Christmas Tree 3D's background), or a
+  snowman.
   Snow swirls, sinks, and settles on the floor and on the ornament.
   Once everything has settled it rests for a while, then the globe is
   "shaken": all the snow is thrown back up into a swirling current that
@@ -83,6 +84,14 @@
   Floor cells under the tree's base hold no snow; flakes landing there
   are moved out to the nearest open cell, and the side views treat the
   tree as hiding the floor snow behind it.
+  The snowman is three balls stacked on the centre line. Its cap is
+  wherever the top surface is within 60 degrees of level: the top of
+  the head, a ring of shoulders, and a ring on the lower ball. These
+  are separate ledges (capStep): snow doesn't slump from one to the
+  next, it spills off each edge as a flake. No floor snow lies under
+  the bottom ball. It's a bluish white, shaded flatter than the sphere,
+  with a carrot nose, coal buttons and a red scarf added per face when
+  drawing; it faces the y- side.
   Shape tables are built inside beforeRender when the shape changes,
   never in setup code: on firmware 3.48 calling a function during setup
   stopped the pattern with a VM error. Changing shape clears the snow on
@@ -96,7 +105,7 @@
     Shake   how violently the globe is shaken; moving it shakes it now
     Sink    how fast flakes sink in still water
     Pause   how long it rests, settled, before the next shake (2 to 30 s)
-    Shape   left half: gold sphere; right half: Christmas tree
+    Shape   left third: gold sphere; middle: Christmas tree; right: snowman
 */
 
 ctlSnow  = 0.5
@@ -118,8 +127,13 @@ export function sliderShake(v) {
 export function sliderSink(v)  { ctlSink = clamp(v, 0, 1) }
 export function sliderPause(v) { ctlPause = clamp(v, 0, 1) }
 // The handler only picks the shape; beforeRender rebuilds and shakes.
+// Thirds: sphere, tree, snowman. The tree keeps the middle third, so the
+// cube's saved Shape (0.645, from when it was a two-way switch) stays a tree.
 shpWant = 0
-export function sliderShape(v) { shpWant = clamp(v, 0, 1) < 0.5 ? 0 : 1 }
+export function sliderShape(v) {
+  v = clamp(v, 0, 1)
+  shpWant = v < 0.34 ? 0 : (v < 0.67 ? 1 : 2)
+}
 
 // ---- world ----
 var N = 16
@@ -138,6 +152,15 @@ var T_L = sqrt(T_H * T_H + T_RB * T_RB)
 // Tree colour: Cube Christmas Tree 3D's background at its Background
 // slider's setting on Lightcube 2 (0.305).
 var TREE_R = 0, TREE_G = 0.05, TREE_B = 0.009
+// Snowman: three balls on the centre line, bottom one on the floor.
+smZ = array(3); smR = array(3)
+smZ[0] = 3.1;  smR[0] = 3.6
+smZ[1] = 8.5;  smR[1] = 2.8
+smZ[2] = 12.7; smR[2] = 2.2    // wide enough for eyes 3 pixels apart
+var SM_R = 0.75, SM_G = 0.4, SM_B = 1    // pale purple: pure white snow
+                        //   stands out on it (bluish white was too close)
+var SM_CAP_NZ = 0.5     // snowman: cap where the surface normal's z exceeds this
+var SM_FLAT = 0.5       // light floor: near-flat white, so the coal face shows
 var EDGE_HOLD = 0.6     // cap edge cells hold this much before spilling
 var DEPOSIT = 3         // snow volume one flake adds when it settles
 var REPOSE = 0.8        // steepest step between floor cells
@@ -178,6 +201,7 @@ capOK = array(N * N)    // 1 where the cap can hold snow
 capEdge = array(N * N)  // 1 for cap cells next to a non-cap cell
 sTop = array(N * N)     // ornament's top surface height over the cell (-99 none)
 floorBlk = array(N * N) // 1 where the tree's base covers the floor
+capLo = array(N * N)    // a flake above this over a cap cell lands on the cap
 frontOff = array(N * N) // side view u*16+v: how far in front of the centre
                         //   line the ornament's upward-facing surface is (-1)
 spillAcc = 0
@@ -191,10 +215,13 @@ silTop = array(N)       // top of the sphere's silhouette per column (-99)
 flakeBuf = array(5 * 256)  // projected flakes per face: f*256 + u*16 + v
 
 // ---- current shape ----
-shp = -1                // shape built: 0 sphere, 1 tree, -1 not yet
+shp = -1                // shape built: 0 sphere, 1 tree, 2 snowman, -1 not yet
 CAPZ = CZ               // the cap is the part of the surface above this
 capMax = 2.5            // thickest the cap gets before landing flakes slide
 capRepW = 1             // 1: cap snow slumps downhill; 0: it clings
+capStep = 99            // cap cells whose surfaces differ more than this
+                        //   aren't neighbours (the snowman's head, shoulders
+                        //   and lower ball are separate ledges)
 capSideAtt = 0.5        // water dimming of the cap's outline on a side
 
 // ---- precomputed ornament shading ----
@@ -244,7 +271,13 @@ function buildShape(which) {
   for (var iu = 0; iu < N; iu++) {
     var du = iu - CY
     if (shp == 0) silTop[iu] = abs(du) < R ? CZ + sqrt(R * R - du * du) : -99
-    else silTop[iu] = abs(du) < T_RB ? T_TOP - abs(du) * T_H / T_RB : -99
+    else if (shp == 1) silTop[iu] = abs(du) < T_RB ? T_TOP - abs(du) * T_H / T_RB : -99
+    else {
+      silTop[iu] = -99
+      for (var sb = 0; sb < 3; sb++) {
+        if (abs(du) < smR[sb]) silTop[iu] = max(silTop[iu], smZ[sb] + sqrt(smR[sb] * smR[sb] - du * du))
+      }
+    }
     for (var iv = 0; iv < N; iv++) {
       var ii = iu * N + iv
       var ddx = iu - CX, ddy = iv - CY
@@ -267,7 +300,10 @@ function buildShape(which) {
         sTop[ii] = rr < R * R ? CZ + sqrt(R * R - rr) : -99
         // Surface normal z = sqrt(1 - rr/R^2) > CAP_NZ  <=>  rr < R^2 (1 - CAP_NZ^2)
         capOK[ii] = rr < R * R * (1 - CAP_NZ * CAP_NZ) ? 1 : 0
+        capLo[ii] = CZ
         floorBlk[ii] = 0
+      } else if (shp == 2) {
+        buildSnowmanCell(iu, iv, ii, rr)
       } else {
         // Side view of the cone: a triangle in flat tree green. (Lit and
         // water-dimmed like the sphere it looked lopsided and blotchy at
@@ -291,6 +327,7 @@ function buildShape(which) {
         topA[ii] = clamp(T_RB - rh + 0.5, 0, 1)
         sTop[ii] = rh < T_RB ? st : -99
         capOK[ii] = rh < T_RB - 0.3 ? 1 : 0
+        capLo[ii] = T_BOT
         floorBlk[ii] = (rh < T_RB && st > LO + 1) ? 1 : 0
       }
     }
@@ -300,21 +337,74 @@ function buildShape(which) {
       var jj = ju * N + jv
       var edge = 0
       if (capOK[jj]) {
-        if (ju == 0 || !capOK[jj - N]) edge = 1
-        if (ju == N - 1 || !capOK[jj + N]) edge = 1
-        if (jv == 0 || !capOK[jj - 1]) edge = 1
-        if (jv == N - 1 || !capOK[jj + 1]) edge = 1
+        if (ju == 0 || !capOK[jj - N] || abs(sTop[jj] - sTop[jj - N]) > capStep) edge = 1
+        if (ju == N - 1 || !capOK[jj + N] || abs(sTop[jj] - sTop[jj + N]) > capStep) edge = 1
+        if (jv == 0 || !capOK[jj - 1] || abs(sTop[jj] - sTop[jj - 1]) > capStep) edge = 1
+        if (jv == N - 1 || !capOK[jj + 1] || abs(sTop[jj] - sTop[jj + 1]) > capStep) edge = 1
       }
       capEdge[jj] = edge
     }
   }
+  capStep = 99
   if (shp == 0) {
     CAPZ = CZ; capMax = 2.5; capRepW = 1
     capSideAtt = pow(FAR_ATT, (CX - sqrt(R * R * (1 - CAP_NZ * CAP_NZ)) - LO) / 16)
-  } else {
+  } else if (shp == 1) {
     CAPZ = T_BOT; capMax = 1.2; capRepW = 0
     capSideAtt = pow(FAR_ATT, (CX - LO) / 16)
+  } else {
+    CAPZ = LO; capMax = 1.2; capRepW = 1; capStep = 2
+    capSideAtt = pow(FAR_ATT, (CX - 2 - LO) / 16)
   }
+}
+
+// One cell of the snowman's tables: side view (u horizontal, v height)
+// and top view (u = x, v = y). Each view shows the ball nearest the
+// viewer, shaded like the sphere but matte.
+function buildSnowmanCell(iu, iv, ii, rr) {
+  var da = iu - CY, b, cov = 0, fz = -1, best = -1, rb, d2, f2
+  for (b = 0; b < 3; b++) {
+    rb = smR[b]
+    var db = iv - smZ[b]
+    d2 = da * da + db * db
+    cov = max(cov, clamp(rb - sqrt(d2) + 0.5, 0, 1))
+    f2 = rb * rb - d2
+    if (f2 > 0 && sqrt(f2) > fz) { fz = sqrt(f2); best = b }
+  }
+  if (best < 0) {
+    // Just outside every ball: shade the edge as the nearest one's rim.
+    var nd = 99
+    for (b = 0; b < 3; b++) {
+      var dx2 = sqrt(da * da + (iv - smZ[b]) * (iv - smZ[b])) - smR[b]
+      if (dx2 < nd) { nd = dx2; best = b }
+    }
+    fz = 0
+  }
+  rb = smR[best]
+  var na = da / rb, nb = (iv - smZ[best]) / rb, nz = fz / rb
+  var k = (SM_FLAT + (1 - SM_FLAT) * max(0, -0.35 * na + 0.55 * nb + 0.76 * nz)) * pow(FAR_ATT, (CX - fz - LO) / 16)
+  sideR[ii] = SM_R * k; sideG[ii] = SM_G * k; sideB[ii] = SM_B * k; sideA[ii] = cov
+  frontOff[ii] = (cov > 0 && iv > smZ[best]) ? fz : -1
+  // Top view: the highest ball over this spot.
+  var top = -99, tb = -1, tcov = 0
+  for (b = 0; b < 3; b++) {
+    rb = smR[b]
+    tcov = max(tcov, clamp(rb - sqrt(rr) + 0.5, 0, 1))
+    if (rr < rb * rb && smZ[b] + sqrt(rb * rb - rr) > top) { top = smZ[b] + sqrt(rb * rb - rr); tb = b }
+  }
+  if (tb < 0) tb = 0
+  rb = smR[tb]
+  var tz = sqrt(max(0, 1 - rr / (rb * rb)))
+  var kt = (SM_FLAT + (1 - SM_FLAT) * max(0, (-0.4 * (iu - CX) - 0.3 * (iv - CY)) / rb + 0.87 * tz)) *
+           pow(FAR_ATT, (HI - max(top, smZ[tb])) / 16)
+  topR[ii] = SM_R * kt; topG[ii] = SM_G * kt; topB[ii] = SM_B * kt; topA[ii] = tcov
+  sTop[ii] = top
+  capOK[ii] = top > -50 && tz > SM_CAP_NZ ? 1 : 0
+  capLo[ii] = smZ[tb]
+  // No floor snow under the bottom ball: it would be hidden from every
+  // face, and drifts under the overhang grew up into the ball, lifting
+  // flakes inside it.
+  floorBlk[ii] = rr < smR[0] * smR[0] ? 1 : 0
 }
 
 // Height of the ornament's top surface over (x, y), or -99 off it.
@@ -322,6 +412,13 @@ function surfAt(x, y) {
   var dx = x - CX, dy = y - CY
   var rr = dx * dx + dy * dy
   if (shp == 0) return rr < R * R ? CZ + sqrt(R * R - rr) : -99
+  if (shp == 2) {
+    var top = -99
+    for (var b = 0; b < 3; b++) {
+      if (rr < smR[b] * smR[b]) top = max(top, smZ[b] + sqrt(smR[b] * smR[b] - rr))
+    }
+    return top
+  }
   var r = sqrt(rr)
   return r < T_RB ? T_TOP - r * T_H / T_RB : -99
 }
@@ -338,6 +435,20 @@ function shapeDist(x, y, z) {
     nX = dx / d; nY = dy / d; nZ = dz / d
     return d - R
   }
+  if (shp == 2) {
+    // Nearest of the three balls.
+    var best = 99
+    for (var b = 0; b < 3; b++) {
+      var bz = z - smZ[b]
+      var bd = sqrt(dx * dx + dy * dy + bz * bz)
+      if (bd - smR[b] < best) {
+        best = bd - smR[b]
+        if (bd < 0.001) { nX = 0; nY = 0; nZ = 1 }
+        else { nX = dx / bd; nY = dy / bd; nZ = bz / bd }
+      }
+    }
+    return best
+  }
   var r = sqrt(dx * dx + dy * dy)
   var hx = 1, hy = 0
   if (r > 0.001) { hx = dx / r; hy = dy / r }
@@ -349,6 +460,13 @@ function shapeDist(x, y, z) {
 function inSil(a, b) {
   var da = a - CY
   if (shp == 0) { var db = b - CZ; return da * da + db * db < R * R }
+  if (shp == 2) {
+    for (var k = 0; k < 3; k++) {
+      var dk = b - smZ[k]
+      if (da * da + dk * dk < smR[k] * smR[k]) return 1
+    }
+    return 0
+  }
   return b > T_BOT && b < T_TOP - abs(da) * T_H / T_RB
 }
 
@@ -606,7 +724,7 @@ export function beforeRender(delta) {
       var settled = 0
 
       // The ornament and its cap.
-      if (capOK[cell] && z > CAPZ) {
+      if (capOK[cell] && z > capLo[cell]) {
         // True surface height under the flake (sTop is per cell centre).
         var surf = surfAt(x, y)
         if (surf < -50) surf = CAPZ
@@ -632,6 +750,15 @@ export function beforeRender(delta) {
           x -= sd * nX; y -= sd * nY; z -= sd * nZ
           var vn = vx[i] * nX + vy[i] * nY + vz[i] * nZ
           if (vn < 0) { vx[i] -= vn * nX; vy[i] -= vn * nY; vz[i] -= vn * nZ }
+          // The snowman's waists are creases: out of one ball can be
+          // into the next. Pushing out of each in turn walks the flake
+          // out to the crease (one extra push left some 0.4 deep).
+          if (shp == 2) {
+            for (var pp = 0; pp < 4; pp++) {
+              sd = shapeDist(x, y, z)
+              if (sd < 0) { x -= sd * nX; y -= sd * nY; z -= sd * nZ }
+            }
+          }
           if (x < LO) x = LO
           if (x > HI) x = HI
           if (y < LO) y = LO
@@ -722,7 +849,7 @@ export function beforeRender(delta) {
   // ---- slump and spill the cap ----
   for (var k = 0; k < N * N; k++) {
     if (capOK[k]) {
-    if (k + N < N * N && capOK[k + N]) {
+    if (k + N < N * N && capOK[k + N] && abs(sTop[k] - sTop[k + N]) <= capStep) {
       var e1 = capRepW * (sTop[k] - sTop[k + N]) + capH[k] - capH[k + N]
       if (abs(e1) > CAP_REPOSE) {
         var n1 = min((abs(e1) - CAP_REPOSE) / 2, maxMove)
@@ -733,7 +860,7 @@ export function beforeRender(delta) {
         }
       }
     }
-    if ((k % N) < N - 1 && capOK[k + 1]) {
+    if ((k % N) < N - 1 && capOK[k + 1] && abs(sTop[k] - sTop[k + 1]) <= capStep) {
       var e2 = capRepW * (sTop[k] - sTop[k + 1]) + capH[k] - capH[k + 1]
       if (abs(e2) > CAP_REPOSE) {
         var n2 = min((abs(e2) - CAP_REPOSE) / 2, maxMove)
@@ -813,6 +940,12 @@ export function beforeRender(delta) {
 
 var BG_R = 0, BG_G = 0.008, BG_B = 0.03
 var SNOW = 0.7
+// Carrot colour, and the water's dimming of it from the front face, the
+// x faces and the top (it sits ~6, ~8 and ~3 pixels in).
+var NOSE_R = 1, NOSE_G = 0.38, NOSE_B = 0.04
+var NOSE_ATT_F = 0.54, NOSE_ATT_S = 0.42, NOSE_ATT_T = 0.74
+// Scarf red, already dimmed by the ~6.5 pixels of water in front of it.
+var SCARF_R = 0.45, SCARF_G = 0.03, SCARF_B = 0.03
 
 function drawCell(cell) {
   var f = floor(cell / 256)
@@ -825,6 +958,26 @@ function drawCell(cell) {
     a = sideA[uv]
     if (a > 0) {
       r += (sideR[uv] - r) * a; g += (sideG[uv] - g) * a; b += (sideB[uv] - b) * a
+    }
+    if (shp == 2) {
+      // The snowman faces the y- side: carrot nose and coal buttons, and
+      // a red scarf round the neck with its tail hanging in front. From
+      // the x sides the carrot sticks out sideways. (Coal eyes were
+      // tried: the head is only 4 pixels wide, so they could only go on
+      // its dim outer columns and read as notches in the outline.)
+      s = 0
+      if (v == 11 && a > 0.3) s = -2
+      else if (f == 2) {
+        if (u == 9 && (v == 10 || v == 9)) s = -2
+        else if ((v == 9 || v == 7) && (u == 7 || u == 8)) s = -1
+        else if (v == 13 && (u == 7 || u == 8)) s = NOSE_ATT_F
+      } else if (f < 2 && v == 13) {
+        if (u == 4) s = NOSE_ATT_S
+        else if (u == 3) s = NOSE_ATT_S * 0.5
+      }
+      if (s == -1) { r *= 0.12; g *= 0.12; b *= 0.12 }
+      else if (s == -2) { r = SCARF_R * a; g = SCARF_G * a; b = SCARF_B * a }
+      else if (s > 0) { r = max(r, NOSE_R * s); g = NOSE_G * s; b = NOSE_B * s }
     }
     // Cap: a band from just inside the disc's top edge up to the cap top.
     var cl = f < 2 ? capLX[u] : capLY[u]
@@ -858,6 +1011,11 @@ function drawCell(cell) {
     a = topA[uv]
     if (a > 0) {
       r += (topR[uv] - r) * a; g += (topG[uv] - g) * a; b += (topB[uv] - b) * a
+      // The carrot, seen from above.
+      if (shp == 2 && (u == 7 || u == 8) && (v == 4 || v == 3)) {
+        s = v == 4 ? NOSE_ATT_T : NOSE_ATT_T * 0.5
+        r = max(r, NOSE_R * s); g = NOSE_G * s; b = NOSE_B * s
+      }
       // Cap snow, just under the top panel.
       s = clamp(capH[uv] * 1.5, 0, 1) * a * att(HI - sTop[uv] - capH[uv])
       r += (SNOW - r) * s; g += (SNOW - g) * s; b += (SNOW * 1.05 - b) * s
