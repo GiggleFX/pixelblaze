@@ -57,18 +57,18 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 // How much of a beat the outward sweep takes. Low is a snappy pop that leaves
 // the strip dark waiting; high keeps the front still travelling as the next
 // kick lands.
 var burstSpeedCtrl = 0.7
-export function sliderBurstLength(v) { burstSpeedCtrl = v }
+export function sliderBurstLength(v) { burstSpeedCtrl = clamp(v, 0, 1) }
 
 // How much random junk each kick throws onto the strip. 0 leaves the plain
 // edgeburst.
 var glitchCtrl = 0.4
-export function sliderGlitch(v) { glitchCtrl = v }
+export function sliderGlitch(v) { glitchCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

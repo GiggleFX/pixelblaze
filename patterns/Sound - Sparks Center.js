@@ -33,19 +33,19 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 // How many sparks each kick launches, as a fraction of the pool.
 var burstCtrl = 0.5
-export function sliderBurstSize(v) { burstCtrl = v }
+export function sliderBurstSize(v) { burstCtrl = clamp(v, 0, 1) }
 
 // How far they get before friction stops them.
 var reachCtrl = 0.55
-export function sliderReach(v) { reachCtrl = v }
+export function sliderReach(v) { reachCtrl = clamp(v, 0, 1) }
 
 // How long the heat lingers behind them.
 var coolCtrl = 0.4
-export function sliderCoolDown(v) { coolCtrl = v }
+export function sliderCoolDown(v) { coolCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

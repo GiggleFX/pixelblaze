@@ -34,19 +34,19 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 // Beats for one full there-and-back sweep.
 var sweepCtrl = 0.3
-export function sliderBeatsPerSweep(v) { sweepCtrl = v }
+export function sliderBeatsPerSweep(v) { sweepCtrl = clamp(v, 0, 1) }
 
 // Trail length. Loud passages shorten it a little on top of this.
 var trailCtrl = 0.5
-export function sliderTrail(v) { trailCtrl = v }
+export function sliderTrail(v) { trailCtrl = clamp(v, 0, 1) }
 
 // How far the hue drifts from KITT red toward the loudest bin. 0 stays red.
 var hueCtrl = 0.35
-export function sliderSpectrumHue(v) { hueCtrl = v }
+export function sliderSpectrumHue(v) { hueCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

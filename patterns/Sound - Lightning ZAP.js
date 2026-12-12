@@ -32,16 +32,16 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 var sizeCtrl = 0.5          // bolt length
-export function sliderBoltSize(v) { sizeCtrl = v }
+export function sliderBoltSize(v) { sizeCtrl = clamp(v, 0, 1) }
 
 var fadeCtrl = 0.5          // how fast bolts die away
-export function sliderFade(v) { fadeCtrl = v }
+export function sliderFade(v) { fadeCtrl = clamp(v, 0, 1) }
 
 var flashCtrl = 0.45        // how readily a hard kick lights the whole bar
-export function sliderSkyFlash(v) { flashCtrl = v }
+export function sliderSkyFlash(v) { flashCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

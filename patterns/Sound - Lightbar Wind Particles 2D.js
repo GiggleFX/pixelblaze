@@ -66,30 +66,30 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var particlesCtrl  = 0.55   // how many particles to hold in the air
-export function sliderParticles(v) { particlesCtrl = v }
+export function sliderParticles(v) { particlesCtrl = clamp(v, 0, 1) }
 
 var tailCtrl = 0.35         // tail half-life, 0.05s .. 1.2s
-export function sliderTail(v) { tailCtrl = v }
+export function sliderTail(v) { tailCtrl = clamp(v, 0, 1) }
 
 var windCtrl = 0.5          // gust strength
-export function sliderWind(v) { windCtrl = v }
+export function sliderWind(v) { windCtrl = clamp(v, 0, 1) }
 
 var turbCtrl = 0.5          // how much the flow field deflects particles
-export function sliderTurbulence(v) { turbCtrl = v }
+export function sliderTurbulence(v) { turbCtrl = clamp(v, 0, 1) }
 
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 // What fraction of each beat burst is coloured from the sub-bass bins (i.e.
 // comes out red/orange) rather than from the spectrum at large. At 0 the burst
 // is coloured like everything else and the kick is hard to pick out.
 var bassBoostCtrl = 0.75
-export function sliderBassBoost(v) { bassBoostCtrl = v }
+export function sliderBassBoost(v) { bassBoostCtrl = clamp(v, 0, 1) }
 
 // How hard the beat glitches the field. At 0 the pattern behaves exactly as it
 // did before glitching was added.
 var glitchCtrl = 0.45
-export function sliderGlitch(v) { glitchCtrl = v }
+export function sliderGlitch(v) { glitchCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

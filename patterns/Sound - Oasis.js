@@ -32,16 +32,16 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 var speedCtrl = 0.5         // how fast the water moves, in beats per traverse
-export function sliderSpeed(v) { speedCtrl = v }
+export function sliderSpeed(v) { speedCtrl = clamp(v, 0, 1) }
 
 var capsCtrl = 0.5          // how much the kick foams the surface
-export function sliderWhitecaps(v) { capsCtrl = v }
+export function sliderWhitecaps(v) { capsCtrl = clamp(v, 0, 1) }
 
 var wavelenCtrl = 0.5       // wavelength scale
-export function sliderWavelength(v) { wavelenCtrl = v; setup() }
+export function sliderWavelength(v) { wavelenCtrl = clamp(v, 0, 1); setup() }
 
 // ---- Sensor board inputs ----
 export var light         = -1

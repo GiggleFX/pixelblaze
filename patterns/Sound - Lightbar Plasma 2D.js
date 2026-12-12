@@ -36,16 +36,16 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 var scaleCtrl = 0.5         // how tight the noise structure is
-export function sliderScale(v) { scaleCtrl = v }
+export function sliderScale(v) { scaleCtrl = clamp(v, 0, 1) }
 
 var driftCtrl = 0.45        // base drift speed
-export function sliderDrift(v) { driftCtrl = v }
+export function sliderDrift(v) { driftCtrl = clamp(v, 0, 1) }
 
 var spreadCtrl = 0.5        // how far hue ranges across the field
-export function sliderHueSpread(v) { spreadCtrl = v }
+export function sliderHueSpread(v) { spreadCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

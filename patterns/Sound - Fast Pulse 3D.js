@@ -24,7 +24,7 @@
 // vars. The function is invoked with the slider's current 0..1 value
 // whenever it moves.
 var beatsPerLayerCtrl = 0   // 0..1, set by the slider below
-export function sliderBeatsPerLayer(v) { beatsPerLayerCtrl = v }
+export function sliderBeatsPerLayer(v) { beatsPerLayerCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

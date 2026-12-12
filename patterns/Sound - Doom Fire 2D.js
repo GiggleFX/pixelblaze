@@ -34,18 +34,18 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 var heightCtrl = 0.55       // flame height (inverse of cooling)
-export function sliderFlameHeight(v) { heightCtrl = v }
+export function sliderFlameHeight(v) { heightCtrl = clamp(v, 0, 1) }
 
 var windCtrl = 0.35         // how readily the wind shifts
-export function sliderWind(v) { windCtrl = v }
+export function sliderWind(v) { windCtrl = clamp(v, 0, 1) }
 
 var spectrumCtrl = 0.7      // how strongly the spectrum shapes the base row
-export function sliderSpectrum(v) { spectrumCtrl = v }
+export function sliderSpectrum(v) { spectrumCtrl = clamp(v, 0, 1) }
 
-export function hsvPickerFlame(h, s, v) { baseHue = h; baseBri = v }
+export function hsvPickerFlame(h, s, v) { baseHue = clamp(h, 0, 1); baseBri = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

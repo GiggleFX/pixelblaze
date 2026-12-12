@@ -28,16 +28,16 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 var densityCtrl = 0.5       // how many columns launch per kick
-export function sliderDensity(v) { densityCtrl = v }
+export function sliderDensity(v) { densityCtrl = clamp(v, 0, 1) }
 
 var trailCtrl = 0.5         // trail length behind each drop
-export function sliderTrail(v) { trailCtrl = v }
+export function sliderTrail(v) { trailCtrl = clamp(v, 0, 1) }
 
 var fallCtrl = 0.5          // beats for one fall down the bar
-export function sliderFallSpeed(v) { fallCtrl = v }
+export function sliderFallSpeed(v) { fallCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

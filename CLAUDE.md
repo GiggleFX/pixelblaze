@@ -237,6 +237,14 @@ readable/writable over the websocket (`getActiveVariables` /
 `setActiveVariables`), which is how patterns are driven and diagnosed remotely
 without watching the bar.
 
+Don't trust the value a control handler is given. A control that has never
+been saved (a new slider, or a pattern freshly uploaded over the API) is called
+at startup with junk from memory, not 0..1. So every handler clamps
+(`ctlX = clamp(v, 0, 1)`), toggles compare (`on >= 0.5`) rather than test
+truthiness, and every variable a handler sets also gets a sensible value at the
+top level. When setting controls over the API, `setActiveControls` replaces
+the whole saved set, so always send every control.
+
 Every pattern should export the `render3D` / `render2D` / `render` trio, each
 delegating to the next, so it degrades on other devices.
 

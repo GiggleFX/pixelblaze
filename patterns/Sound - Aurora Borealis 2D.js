@@ -35,16 +35,16 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 var speedCtrl = 0.4         // drift speed
-export function sliderSpeed(v) { speedCtrl = v }
+export function sliderSpeed(v) { speedCtrl = clamp(v, 0, 1) }
 
 var widthCtrl = 0.35        // how broad each curtain is
-export function sliderWidth(v) { widthCtrl = v }
+export function sliderWidth(v) { widthCtrl = clamp(v, 0, 1) }
 
 var countCtrl = 0.5         // how many curtains at once
-export function sliderNumWaves(v) { countCtrl = v }
+export function sliderNumWaves(v) { countCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

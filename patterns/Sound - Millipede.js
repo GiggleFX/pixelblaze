@@ -32,16 +32,16 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 // Beats per full crawl cycle. Low = scurrying, high = a slow amble.
 var crawlCtrl = 0.4
-export function sliderBeatsPerCrawl(v) { crawlCtrl = v }
+export function sliderBeatsPerCrawl(v) { crawlCtrl = clamp(v, 0, 1) }
 
 // How far the leg count is allowed to swing with the spectrum. At 0 it stays
 // at the stock 10.
 var legSwingCtrl = 0.6
-export function sliderLegSwing(v) { legSwingCtrl = v }
+export function sliderLegSwing(v) { legSwingCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1

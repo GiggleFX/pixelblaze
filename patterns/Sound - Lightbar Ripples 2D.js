@@ -32,16 +32,16 @@
 // ---- UI controls ----
 // Pixelblaze builds sliders from exported `slider*` FUNCTIONS, not vars.
 var sensitivityCtrl = 0.5   // beat detector threshold
-export function sliderSensitivity(v) { sensitivityCtrl = v }
+export function sliderSensitivity(v) { sensitivityCtrl = clamp(v, 0, 1) }
 
 var speedCtrl = 0.5         // how fast the fronts travel
-export function sliderSpeed(v) { speedCtrl = v }
+export function sliderSpeed(v) { speedCtrl = clamp(v, 0, 1) }
 
 var widthCtrl = 0.45        // how thick each wavefront is
-export function sliderWidth(v) { widthCtrl = v }
+export function sliderWidth(v) { widthCtrl = clamp(v, 0, 1) }
 
 var decayCtrl = 0.5         // how long a ripple survives
-export function sliderDecay(v) { decayCtrl = v }
+export function sliderDecay(v) { decayCtrl = clamp(v, 0, 1) }
 
 // ---- Sensor board inputs ----
 export var light         = -1
