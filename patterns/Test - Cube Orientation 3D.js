@@ -6,9 +6,8 @@
     pb.setActiveVariables({"stage": n})
 
   stage 0  Sides red (bottom) -> blue (top); top panel solid white.
-           - Sides reversed but top white: the side panels are mounted
-             the other way up from GiggleFX cubes (cube-top-last.js puts
-             each side's first pixel at the bottom).
+           - Sides reversed but top white: set flipSides in the map (the
+             side panels are mounted the other way up from GiggleFX cubes).
            - Top panel shows a gradient, or every face is reversed: the
              panel order or flipVertical is wrong.
   stage 1  Hue by angle around the vertical axis. Colours should flow
