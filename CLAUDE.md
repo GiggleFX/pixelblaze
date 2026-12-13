@@ -52,6 +52,11 @@ To find a device, sweep the /24 for port 81 and read names:
 - **`savePattern()` requires a `previewImage`** (any JPEG bytes will do) and is
   keyword-only. Pass `id=` an existing pattern id to replace rather than
   duplicate.
+- **A pattern's preview lives next to it:** `patterns/X.jpg` beside `patterns/X.js`,
+  a Pixelblaze preview (100 px wide, 150 frames tall), e.g. one the GiggleFX
+  Control app made with Make Previews, copied out of the device's `/p/<id>` file.
+  The app installs it with the pattern (setup, and installs from GitHub); a
+  pattern without one gets the blank placeholder.
 - Connections fail transiently. Wrap construction in a retry loop with a few
   seconds' backoff; also wrap `getActiveVariables()`, which intermittently
   returns `None` and then raises inside `json.loads`.
