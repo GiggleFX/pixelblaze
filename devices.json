@@ -30,6 +30,7 @@
         "patterns/Cube Christmas Tree 3D.js",
         "patterns/Cube Snow Globe 3D.js",
         "patterns/Cube Snowfall 3D.js",
+        "patterns/Lava Lamp 3D.js",
         "patterns/Perlin Fire 3D.js"
       ],
       "keepPatterns": [

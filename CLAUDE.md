@@ -177,6 +177,15 @@ same-session A/B comparisons holding everything else constant**, and say so when
 reporting. Also: an open web UI streams a live preview over the websocket and
 costs real frames, which confounds readings.
 
+**Measured on the cube (3.71): `getFPS()` right after `savePattern` +
+`setActivePattern` can report a different pattern's rate** — an empty render
+read 2.5–7 fps, and a 3x "cost" of an exported var turned out to be this.
+Measure inside the pattern instead and read it with `getActiveVariables`:
+`export var mfps` updated in `beforeRender` as
+`mfps = mfps * 0.9 + (1000 / max(delta, 1)) * 0.1`, with ~8s settle after
+activating. Put the same instrumentation in every variant of an A/B. Two
+rounds agreed to within 0.2 fps.
+
 ## Sound-reactive patterns
 
 Requires the audio expansion board. `light` stays `-1` when absent — use that to
