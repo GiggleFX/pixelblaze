@@ -57,8 +57,9 @@ def main():
         for path in [t.get("map", "")] + t.get("patterns", []):
             if not os.path.isfile(os.path.join(REPO, path)):
                 errors.append(f"{where}: {path} not found")
-        if t.get("defaultPattern") not in t.get("patterns", []):
-            errors.append(f"{where}: defaultPattern is not in patterns")
+        kept_names = {k.get("name") for k in t.get("keepPatterns", [])}
+        if t.get("defaultPattern") not in t.get("patterns", []) and t.get("defaultPattern") not in kept_names:
+            errors.append(f"{where}: defaultPattern is neither in patterns nor a kept pattern")
         if len(t.get("patterns", [])) != len(set(t.get("patterns", []))):
             errors.append(f"{where}: a pattern is listed twice")
         kept = t.get("keepPatterns", [])
