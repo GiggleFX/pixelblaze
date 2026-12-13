@@ -21,7 +21,8 @@
       "maxBrightness": 50,
       "map": "pixelmaps/cube-top-last.js",
       "mapOptions": {
-        "flipVertical": false
+        "flipVertical": false,
+        "flipSides": false
       },
       "defaultPattern": "patterns/Cube Snowfall 3D.js",
       "patterns": [
@@ -154,6 +155,7 @@
         "pattern": "patterns/Test - Cube Orientation 3D.js",
         "expect": "The four sides fade from red at the bottom to blue at the top, and the top panel is plain white.",
         "options": {
+          "flipSides": "Turn on if the sides are upside down (blue at the bottom) but the top panel is white.",
           "flipVertical": "Turn on if the top panel shows colors instead of white, or everything is upside down."
         }
       }
