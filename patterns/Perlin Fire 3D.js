@@ -7,8 +7,8 @@
   of the top panel.
 
   Modes (as in the original):
-    1  Perlin noise
-    2  fractal ridge: fire tendrils (default)
+    1  Perlin noise (default)
+    2  fractal ridge: fire tendrils
     3  fractal Brownian motion: a fair approximation of fire
     4  fractal turbulence: a blackened, rolling fireball
 
@@ -31,7 +31,9 @@ modes = [
   (x, y, z) => perlinTurbulence(x, y, z, 2, .5, 3),
 ]
 
-export var mode = 1, fireScale = 3, risingSpeed = 1, morphSpeed = 1
+// Defaults: the slider positions chosen on Lightcube 2 (Mode 0, Scale 0.574,
+// Rising Speed 0.374, Morph Speed 0.783), until a slider is saved.
+export var mode = 0, fireScale = 6.74, risingSpeed = 2.16, morphSpeed = 0.44
 
 function clamp01(v) { return v > 0 ? (v < 1 ? v : 1) : 0 }   // junk values from unsaved sliders
 export function sliderMode(v) { mode = round(clamp01(v) * (modes.length - 1)) }
