@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Device profiles for setting up GiggleFX lights, read by the GiggleFX Control app. Paths are relative to this repo. A missing field is left as the controller has it. mapOptions sets 'var <flag> = ...' at the top of the map file. 'verified' is true when the settings were read from a real device of that type. keepPatterns lists patterns setup leaves on a light; one with 'library' (a patterns.electromage.com ID) is downloaded from there when the light doesn't have it. 'orientation' names a test pattern, what it should look like, and when to turn on each map flag.",
+  "about": "Device profiles for setting up GiggleFX lights, read by the GiggleFX Control app. Paths are relative to this repo. A missing field is left as the controller has it. mapOptions sets 'var <flag> = ...' at the top of the map file. 'verified' is true when the settings were read from a real device of that type. keepPatterns lists patterns setup leaves on a light; one with 'library' (a patterns.electromage.com ID) is downloaded from there when the light doesn't have it. 'orientation' names a test pattern, what it should look like, and when to turn on each map flag. defaultPattern is a repo path from 'patterns' or the name of a kept pattern. Setup keeps the orientation test playing while it installs patterns and sets its 'spin' and 'progress' variables (a spinner on the cube's top panel), then removes it.",
   "deletePatternPrefixes": [
     "Example",
     "An Intro to"
@@ -24,7 +24,7 @@
         "flipVertical": false,
         "flipSides": false
       },
-      "defaultPattern": "patterns/Cube Snowfall 3D.js",
+      "defaultPattern": "cube fire 3D",
       "patterns": [
         "patterns/Cosmic Giggle Beacon.js",
         "patterns/Cube Christmas Tree 3D.js",
