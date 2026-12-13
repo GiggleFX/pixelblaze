@@ -1,5 +1,5 @@
 /*
-  Lava Lamp 3D -- heated-wax blobs for the LED cuboid
+  Lava Lamp 3D -- heated-wax blobs for the LED cuboid and the cube
 
   The cuboid is the lamp: a warm heater glow sits at the base, and colorful
   blobs of "wax" form there, heat up, rise with a wobble, flex and stretch,
@@ -13,7 +13,17 @@
   and their metaball fields merge organically while they're in contact.
 
   Uses the hardware-validated cuboid map (z=0 bottom, z=1 top; x,y span the
-  square footprint with the walls at the 0/1 edges).
+  square footprint with the walls at the 0/1 edges). Also runs on the 5-sided
+  16x16 cube (pixelmaps/cube-top-last.js or cube.js): same walls, plus a top
+  panel at z=1. The top is the view looking down into the lamp -- blobs show
+  as discs at their x,y, dimmed by the liquid above them, over a faint glow
+  from the heater far below.
+
+  The pattern tells the two apart by itself: the cuboid has no pixel off the
+  walls, so the first pixel seen with x and y both inside the footprint is a
+  top panel. That switches the blob shape (zAspect) from the cuboid's to the
+  cube's. Map axes are each normalised to 0..1, so a cuboid wall (8 wide x 32
+  tall) squeezes z 4x, while the cube's faces keep z and x at the same scale.
 
   Physics runs per-blob in beforeRender (cheap); render3D does one distance
   eval per blob per pixel. The blob field uses a division-free Wyvill-style
@@ -43,9 +53,19 @@ export function sliderColorSpread(v) { ctlSpread = clamp(v, 0, 1) }
 export function sliderGlow(v)        { ctlGlow   = clamp(v, 0, 1) }
 
 // ---- tuning constants ----
-var zAspect = 0.35  // vertical shape of a blob: walls are 8px wide x 32px
-                    // tall, so normalized z is ~4x denser in pixels; 0.25
-                    // would be physically spherical, a bit more looks lava-y
+// vertical shape of a blob, in normalised z per normalised horizontal unit.
+// Cuboid walls are 8px wide x 32px tall, so normalized z is ~4x denser in
+// pixels; 0.25 would be physically spherical, a bit more looks lava-y. The
+// cube's faces are square (z spans 15.75px, x 16.5px), so ~1 is spherical.
+var ZASPECT_CUBOID = 0.35
+var ZASPECT_CUBE   = 1.2
+// blob radius scale. The cuboid's 8px walls want big blobs; on the cube's
+// 16px faces the same normalised radius is half the face, and three blobs
+// projected through the tank merge into one wall-filling mass.
+var SIZE_CUBOID = 1
+var SIZE_CUBE   = 0.7
+isCube  = 0            // set by render3D on seeing a top-panel pixel
+zAspect = ZASPECT_CUBOID
 var THRESH  = 0.5   // field level where a blob surface starts
 var EDGE    = 1.6   // how hard the blob edge ramps from the threshold
 var HALO    = 2     // kernel support radius, in blob radii (soft halo size)
@@ -69,6 +89,7 @@ bhue  = array(MAXB)
 // per-frame, per wall (front/back/left/right blocks of MAXB):
 proj  = array(4 * MAXB)  // blob's horizontal coordinate projected onto the wall
 att   = array(4 * MAXB)  // haze dimming by distance behind that wall
+topAtt = array(MAXB)     // same, for the cube's top panel (depth = 1 - bz)
 
 // stagger the blobs through the rise/sink cycle so they don't move in unison
 for (i = 0; i < MAXB; i++) {
@@ -94,11 +115,12 @@ gfl = 1
 
 export function beforeRender(delta) {
   dt = delta * 0.001
+  zAspect = isCube ? ZASPECT_CUBE : ZASPECT_CUBOID
   if (dt > 0.05) dt = 0.05
   sdt = dt * (0.25 + ctlSpeed * 1.75)   // speed slider scales sim time
 
   nBlobs = floor(2 + ctlCount * 4.99)   // 2..6
-  baseR = 0.13 + ctlSize * 0.22
+  baseR = (0.13 + ctlSize * 0.22) * (isCube ? SIZE_CUBE : SIZE_CUBOID)
   glowLevel = ctlGlow
   // liquid temperature gradient: buoyancy fades with altitude, so this sets
   // where a fully heated blob stalls -- ~1/4 height at 0; at max the
@@ -173,6 +195,7 @@ export function beforeRender(delta) {
     att[MAXB + i]      = 1 - (1 - by[i]) * HAZE  // back  (y=1)
     att[2 * MAXB + i]  = 1 - bx[i] * HAZE        // left  (x=0)
     att[3 * MAXB + i]  = 1 - (1 - bx[i]) * HAZE  // right (x=1)
+    topAtt[i]          = 1 - (1 - bz[i]) * HAZE  // top panel, looking down
   }
 
   // collisions: overlapping blobs push apart like immiscible oil, and
@@ -199,7 +222,45 @@ export function beforeRender(delta) {
   }
 }
 
+// The cube's top panel: looking straight down, so a blob is a disc at its
+// x,y whatever its height or stretch; the liquid above it dims it.
+function renderTop(x, y) {
+  f = 0
+  best = 0
+  hue = 0
+  for (i = 0; i < nBlobs; i++) {
+    du = x - bx[i]
+    dv = y - by[i]
+    q = 1 - (du * du + dv * dv) * bir2[i]
+    if (q > 0) {
+      c = q * q * topAtt[i]
+      f += c
+      if (c > best) { best = c; hue = bhue[i] }
+    }
+  }
+  v = clamp((f - THRESH) * EDGE, 0, 1)
+  v = v * v * (3 - 2 * v)
+  v = max(v, f * 0.2)
+  if (v > 0.02) {
+    sat = 1 - clamp((f - 1.1) * 0.5, 0, 0.35)
+    hsv(hue, sat, v)
+  } else {
+    // the heater seen from above, through the whole tank: a dim ember glow
+    // that flickers with the flames
+    n = wave((x + y) * 1.5 + fl1) * 0.6 + wave((x - y) * 2.5 - fl2) * 0.4
+    hsv(0.015 + 0.03 * n, 1, (0.04 + 0.05 * n) * gfl * glowLevel)
+  }
+}
+
 export function render3D(index, x, y, z) {
+  // a pixel with x and y both inside the footprint is not on a wall: it is
+  // the cube's top panel (the cuboid has none)
+  if (x > 0.01 && x < 0.99 && y > 0.01 && y < 0.99) {
+    isCube = 1
+    renderTop(x, y)
+    return
+  }
+
   // which pane of glass is this pixel on? wb indexes that wall's block in
   // the proj/att tables; u is the pixel's horizontal position on the pane
   if (y < 0.01)      { wb = 0;        u = x }
