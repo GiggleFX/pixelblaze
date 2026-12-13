@@ -93,7 +93,7 @@ changing anything, so `--pixels 1024` needs a matching map such as
 
 - A field that is missing is left as the controller has it. The Lightbar has no LED settings, for example, because those live on its output expander.
 - `verified: true` means the settings were read from a real light of that type. So far that is only the cube (Lightcube 2). Check the others against a real light before relying on them.
-- `mapOptions` sets the `var <flag> = …` lines at the top of the map, such as `flipSides` (on by default for the cube) or `flatten` for the Lightbar's 2D patterns.
+- `mapOptions` sets the `var <flag> = …` lines at the top of the map, such as `flipVertical` or `flatten` for the Lightbar's 2D patterns.
 
 After editing it, run:
 

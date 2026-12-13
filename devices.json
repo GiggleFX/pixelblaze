@@ -21,8 +21,7 @@
       "maxBrightness": 50,
       "map": "pixelmaps/cube-top-last.js",
       "mapOptions": {
-        "flipVertical": false,
-        "flipSides": true
+        "flipVertical": false
       },
       "defaultPattern": "patterns/Cube Snowfall 3D.js",
       "patterns": [
@@ -150,12 +149,11 @@
           "name": "xorcery 2D/3D"
         }
       ],
-      "notes": "Settings read from Lightcube 2 (3.71). Lightcube 2 needs flipSides. The pattern set is Lightcube 2's on 2026-12-12: the repo patterns are installed; keepPatterns stay if the light has them (most ship with Pixelblaze), and those with a library ID are downloaded from patterns.electromage.com when missing (same code as on Lightcube 2).",
+      "notes": "Settings read from Lightcube 2 (3.71). The map has its side orientation built in. The pattern set is Lightcube 2's on 2026-12-12: the repo patterns are installed; keepPatterns stay if the light has them (most ship with Pixelblaze), and those with a library ID are downloaded from patterns.electromage.com when missing (same code as on Lightcube 2).",
       "orientation": {
         "pattern": "patterns/Test - Cube Orientation 3D.js",
         "expect": "The four sides fade from red at the bottom to blue at the top, and the top panel is plain white.",
         "options": {
-          "flipSides": "On by default: GiggleFX cubes are wired this way. Turn off if the sides are upside down (blue at the bottom) but the top panel is white.",
           "flipVertical": "Turn on if the top panel shows colors instead of white, or everything is upside down."
         }
       }
