@@ -26,6 +26,7 @@
       },
       "defaultPattern": "cube fire 3D",
       "patterns": [
+        "patterns/Aurora Borealis 3D.js",
         "patterns/Cosmic Giggle Beacon.js",
         "patterns/Cube Christmas Tree 3D.js",
         "patterns/Cube Snow Globe 3D.js",
