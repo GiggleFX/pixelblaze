@@ -32,8 +32,12 @@
         "patterns/Cube Snow Globe 3D.js",
         "patterns/Cube Snowfall 3D.js",
         "patterns/Cube Wind Particles 3D.js",
+        "patterns/Firefly Meadow 3D.js",
         "patterns/Lava Lamp 3D.js",
-        "patterns/Perlin Fire 3D.js"
+        "patterns/Nebula Drift 3D.js",
+        "patterns/Night Sky 3D.js",
+        "patterns/Perlin Fire 3D.js",
+        "patterns/Underwater Caustics 3D.js"
       ],
       "keepPatterns": [
         {

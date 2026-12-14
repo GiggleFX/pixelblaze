@@ -212,6 +212,41 @@ gate. The detector normalises against its own recent dynamic range, so in a
 quiet room it fires on room noise. Fixing it needs a bass reading from silence,
 after which one threshold can be retrofitted across all of them.
 
+## Ambient (night-light) patterns
+
+`Firefly Meadow 3D`, `Night Sky 3D`, `Underwater Caustics 3D` and `Nebula Drift 3D`
+are meant to be left on overnight. Rules they follow, for new ones too:
+
+- **No flashing:** a pixel's brightness changes by at most ~0.5 of full scale per
+  second. Measure it in simulation (max and 99.9th percentile of per-pixel
+  |Δbrightness|/s over minutes of play) at 10 and 25 fps; the two should agree.
+  What broke it: thin eighth-power caustic lines sweeping across pixels (fourth
+  power and a slower clock fixed it), and a point jumping from one face to the
+  next at a seam (splat onto every face plane the point is near, not just the
+  first one its ray hits — `Night Sky 3D.js`'s `proj()`).
+- **Low brightness:** keep a floor glow (water, sky, meadow) so the cube isn't
+  a few lone pixels at the bottom of the range, and put variation in space
+  rather than whole-cube fades. Movers are splatted sub-pixel.
+- **Sleep timer:** the same block in each. `inputNumberSleepMinutes` is a
+  number box, not a slider, so the setting is plain to see (0 = off, up to 240).
+  `showNumberMinutesLeft` counts down: live in the web UI; GiggleFX Control
+  reads it when the pattern's controls load. Full brightness for the first
+  half, then a cosine ease to dark.
+  - Anything but a whole number in range means off. An unsaved control is
+    called with leftover memory at startup, and must never arm a timer.
+  - `sleepCue` shows the setting (digits or OFF) on the top panel for 3s when it
+    changes, and at startup if a timer is set, so the cube going dark is never
+    a mystery. Hook it in render after the pattern's per-pixel bookkeeping
+    (Night Sky must still clear its buffer under it). Nest its `if`s, so it can
+    only run for top-panel pixels.
+  - Feed `sleepStep` the **uncapped** `delta`. The physics `dt` is capped at
+    0.1s, which made the timer run slow below 10 fps.
+- **Face grid** (`cellPix`): 5 faces × 16×16 cells → pixel index, learned in the
+  first frame from the cube map, exactly one pixel per cell. Cell coordinates:
+  across a face `a*16.5 - 0.75`, side rows `z*15.75`, top rows `y*16.5 - 0.75`.
+- **Setup code makes no function calls** (inline them): 3.48 stopped patterns
+  with vmerr 7 for that, and it hasn't been re-tested on 3.71.
+
 ## Animation gotchas learned the hard way
 
 - **Decay must be `pow(x, dt)`, not a per-frame multiply.** The repo's older
