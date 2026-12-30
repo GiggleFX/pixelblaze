@@ -5,6 +5,7 @@ Layout:
 * `patterns/` — the patterns
 * `pixelmaps/` — pixel maps, one per physical object (paste into the Mapper tab)
 * `scripts/` — device setup helpers, e.g. `scripts/setup-cube.py`
+* `pattern-sets/` — GiggleFX pattern sets: each folder holds a `.gfxset.json` listing its patterns, with each pattern's `.js` and `.jpg` preview beside it
 
 Prefixes: 
 * Motion: uses the accelerometer to alter animations
