@@ -85,7 +85,7 @@ function (pixelCount) { ... return map }
 Map code runs in the **browser**, not the MCU, so full JS is available
 (`Math.floor`, closures, array methods). Patterns get none of that.
 
-**Each axis is normalised independently to 0..1** (verified in
+**Each axis is normalized independently to 0..1** (verified in
 `Pixelblaze.createMapData`, which takes per-dimension min/max). Consequences:
 
 - Absolute units and aspect ratios never reach a pattern. A 160x16 bar presents
@@ -140,7 +140,7 @@ per pattern:
 
 Note Pixelblaze calls the **most specific** render function a pattern exports,
 so adding `render2D`/`render3D` to a 1D pattern silently restages it onto the
-map. That is a real behaviour change, not a no-op.
+map. That is a real behavior change, not a no-op.
 
 ## Performance — the constraint that shapes everything
 
@@ -200,7 +200,7 @@ carries its own copy. That is already the repo's practice.
 **Per-bin AGC is not optional on this device.** Measured `frequencyData` runs
 **0.0003–0.003**, an order of magnitude below the 0.006–0.02 the repo's
 fixed-gain patterns assume, so any constant scale factor is wrong. Use the
-School-A normalisation from `patterns/Sound - Cube Frequency Bands 3D.js:165-191`:
+School-A normalization from `patterns/Sound - Cube Frequency Bands 3D.js:165-191`:
 rolling mean at `dw = delta / 2000`, peak decaying `0.997`/frame, dynamic range
 floored at `max(peak - avg, peak * 0.2, 0.00005)`.
 
@@ -208,7 +208,7 @@ Drive moves from **onsets**, with a tempo clock as backup — onsets land tighte
 on the kick, and the clock carries motion through breakdowns and missed beats.
 
 **Known gap, affects every sound pattern here:** there is no absolute noise
-gate. The detector normalises against its own recent dynamic range, so in a
+gate. The detector normalizes against its own recent dynamic range, so in a
 quiet room it fires on room noise. Fixing it needs a bass reading from silence,
 after which one threshold can be retrofitted across all of them.
 
@@ -269,7 +269,7 @@ are meant to be left on overnight. Rules they follow, for new ones too:
   spawned on a kick invisible for seconds (0.007 brightness at 0.15s). Use fast
   attack / slow release for beat-spawned entities.
 - **Persistent effects that light otherwise-dark pixels destroy patterns that
-  depend on a dark rest.** Continuous colour corruption wrecked Edgeburst;
+  depend on a dark rest.** Continuous color corruption wrecked Edgeburst;
   beat-gating it fixed it.
 - **Trails: decay the buffer lazily inside `render`**, not in a separate sweep —
   each pixel is touched exactly once a frame and tails become nearly free
@@ -305,7 +305,7 @@ delegating to the next, so it degrades on other devices.
 
 **Measured ranges**: `perlin` returns −0.82..0.83, mean ~0 — signed, use
 directly as a flow field. `perlinTurbulence` returns 0.007..1.12 — unsigned,
-re-centre it. `time()`'s argument is in units of **65.536 s**.
+re-center it. `time()`'s argument is in units of **65.536 s**.
 
 Useful shapes: `wave()` of 0..1 is a smooth 0→1→0 envelope (no pop on respawn);
 `triangle()` mirrors space or time and already bounces at the boundary, so it
@@ -322,7 +322,7 @@ population control that ignored its own slider.
 
 For map changes, the strongest single check is that the flattened variant covers
 the 160x16 grid **exactly once** — no duplicate or missing cell. Device
-coordinates should then match the local computation to within one quantisation
+coordinates should then match the local computation to within one quantization
 step (1/65535).
 
 Then: `compilePattern` → `savePattern` → `setActivePattern` → measure and poll
@@ -339,6 +339,8 @@ exported diagnostics with music playing.
 - Header comments explain *why*, especially where a value was calibrated against
   hardware or a structure was forced by measurement.
 - Work on a branch and open a PR; commit only when asked.
+- Use American English spellings everywhere: code, comments, docs, commit
+  messages and PRs (color, behavior, center, normalize).
 
 ## Community pattern library
 
