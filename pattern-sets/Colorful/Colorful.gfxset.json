@@ -1,0 +1,12 @@
+{
+  "format" : "gigglefx-pattern-set",
+  "name" : "Colorful",
+  "patterns" : [
+    "honeycomb 2D-3D.js",
+    "honeycomb 3D.js",
+    "sinpulse 3D.js",
+    "cube fire 3D.js",
+    "xorcery 2D-3D.js"
+  ],
+  "version" : 1
+}
